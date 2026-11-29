@@ -319,7 +319,7 @@
     <string name="handle_audio_becoming_noisy">Pausieren, wenn Kopfhörer getrennt werden</string>
     <string name="proxy_playback_access_token">Proxy-Zugriffstoken für Wiedergabe</string>
     <string name="proxy_multivariant_playlist">Multivarianten-Playlist über Proxy abrufen</string>
-    <string name="proxy_media_playlist">Media-Playlist bei erkannter Werbung über Proxy abrufen</string>
+    <string name="proxy_media_playlist">Medien-Wiedergabeliste über Proxy</string>
     <string name="proxy_host">Host</string>
     <string name="proxy_port">Port</string>
     <string name="proxy_user">Benutzername</string>
@@ -932,7 +932,7 @@
     <string name="tv_proxy_mode_always">Immer</string>
     <string name="tv_proxy_mode_ads">Während Werbung</string>
     <string name="tv_proxies_1440p">Öffentliche Proxys gehen nur bis 1080p. Für 1440p nutze einen Proxy, der es streamt, oder wähle \"Während Werbung\", um es außerhalb der Werbung zu haben.</string>
-    <string name="tv_adblock_summary_1440p">Wechselt während Werbung vorübergehend auf 360p und kehrt danach zur vollen Qualität zurück (1440p unterstützt).</string>
+    <string name="tv_adblock_summary_1440p">Wechselt während Werbung mit kurzen Stream-Unterbrechungen auf 360p und kehrt danach zur vollen Qualität zurück (1440p unterstützt).</string>
     <string name="tv_chat_sub_prime">Prime</string>
     <string name="tv_chat_sub_tier">Stufe %1$d</string>
     <string name="tv_chat_sub">%1$s hat abonniert</string>
@@ -1498,10 +1498,10 @@
     <string name="tv_chat_qr_regenerate">QR-Link neu generieren</string>
     <string name="tv_chat_qr_regenerated">Neuer QR-Link erstellt — frühere Geräte getrennt</string>
     <string name="tv_chat_qr_reconnect">Neu verbinden</string>
-    <string name="tv_adblock_swap_desc">Wechselt bei Werbung auf 360p. 1440p unterstützt.</string>
+    <string name="tv_adblock_swap_desc">Wechselt bei Werbung mit kurzen Aussetzern auf 360p. 1440p unterstützt.</string>
     <string name="tv_adblock_swap_plus_title">Adblock (Swap+)</string>
-    <string name="tv_adblock_swap_plus_desc">Nahtlos, max. 1080p (kein 1440p). Nutzt Swap in Multi-Stream &amp; PiP.</string>
-    <string name="tv_adblock_swap_plus_summary">Ersetzt Werbung nahtlos ohne Aussetzer oder 360p-Abfall. Maximal 1080p (kein 1440p). In Multi-Stream und PiP übernimmt Swap.</string>
+    <string name="tv_adblock_swap_plus_desc">Flüssiges 1080p auch bei Werbung (kein 1440p). Nutzt Swap in Multi-Stream &amp; PiP.</string>
+    <string name="tv_adblock_swap_plus_summary">Hält den Stream auch während Werbepausen flüssig in 1080p ohne Aussetzer oder Wechsel auf 360p (kein 1440p). Nutzt Swap in Multi-Stream und PiP.</string>
     <string name="tv_adblock_vod_desc">~30 s Verzögerung, keine Werbung. 1440p unterstützt (benötigt VODs).</string>
     <string name="tv_vod_audio_recovery">Stummgeschalteten VOD-Ton wiederherstellen</string>
     <string name="tv_vod_audio_recovery_summary">Versucht, DMCA-stummgeschalteten Ton in VODs, Live-DVR und Adblock (VOD) wiederherzustellen, sofern der Originalton bei Twitch noch verfügbar ist (je nach VOD nicht zu 100 % garantiert). Zeigt grüne (wiederhergestellt) und rote (stumm) Bereiche.</string>
@@ -1549,8 +1549,8 @@
     <string name="interface_mode_tv">TV</string>
     <string name="interface_mode_mobile">Mobil</string>
     <string name="mobile_accent_color_title">Akzentfarbe</string>
-    <string name="mobile_adblock_swap_plus_desc">Nahtloser Stream, max. 1080p (kein 1440p).</string>
-    <string name="mobile_adblock_swap_plus_summary">Ersetzt Werbung nahtlos ohne Aussetzer oder 360p-Abfall. Maximal 1080p (kein 1440p).</string>
+    <string name="mobile_adblock_swap_plus_desc">Flüssiges 1080p auch bei Werbung (kein 1440p).</string>
+    <string name="mobile_adblock_swap_plus_summary">Hält den Stream auch während Werbepausen flüssig in 1080p ohne Aussetzer oder Wechsel auf 360p (kein 1440p).</string>
     <string name="mobile_adblock_vod_desc">~30 s Verzögerung, keine Werbung. 1440p unterstützt (benötigt VODs).</string>
     <string name="mobile_adblock_vod_summary">Spielt den Livestream über das laufende VOD ab (~30 s Verzögerung) ohne Werbung. 1440p unterstützt (VODs auf dem Kanal erforderlich).</string>
     <string name="proxy_protocol">Protokoll</string>

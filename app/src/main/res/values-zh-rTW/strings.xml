@@ -319,7 +319,7 @@
     <string name="handle_audio_becoming_noisy">耳機連線斷開時暫停</string>
     <string name="proxy_playback_access_token">Proxy 播放存取權杖</string>
     <string name="proxy_multivariant_playlist">Proxy 多變數播放清單</string>
-    <string name="proxy_media_playlist">如果偵測到廣告則代理媒體播放清單</string>
+    <string name="proxy_media_playlist">代理媒體播放清單</string>
     <string name="proxy_host">主機</string>
     <string name="proxy_port">通訊埠</string>
     <string name="proxy_user">使用者名稱</string>
@@ -932,7 +932,7 @@
     <string name="tv_proxy_mode_always">始終</string>
     <string name="tv_proxy_mode_ads">僅在廣告期間</string>
     <string name="tv_proxies_1440p">公共代理最高 1080p。要 1440p，請使用支援它的代理，或選擇「僅在廣告期間」，廣告以外即可獲得 1440p。</string>
-    <string name="tv_adblock_summary_1440p">廣告期間暫時切換至 360p，結束後恢復最高畫質（支援 1440p）。</string>
+    <string name="tv_adblock_summary_1440p">廣告期間會短暫中斷並切換至 360p，結束後恢復最高畫質（支援 1440p）。</string>
     <string name="tv_chat_sub_prime">Prime</string>
     <string name="tv_chat_sub_tier">%1$d 級</string>
     <string name="tv_chat_sub">%1$s 訂閱了</string>
@@ -1498,10 +1498,10 @@
     <string name="tv_chat_qr_regenerate">重新產生 QR 連結</string>
     <string name="tv_chat_qr_regenerated">已產生新的 QR 連結 — 先前的裝置已中斷連線</string>
     <string name="tv_chat_qr_reconnect">重新連線</string>
-    <string name="tv_adblock_swap_desc">廣告期間降至 360p。支援 1440p。</string>
+    <string name="tv_adblock_swap_desc">廣告期間會有短暫中斷並降至 360p。支援 1440p。</string>
     <string name="tv_adblock_swap_plus_title">Adblock (Swap+)</string>
-    <string name="tv_adblock_swap_plus_desc">無縫去廣告，最高 1080p（不支援 1440p）。多畫面與子母畫面使用 Swap。</string>
-    <string name="tv_adblock_swap_plus_summary">無縫替換廣告，不卡頓也不降至 360p。最高 1080p（不支援 1440p）。在多畫面與子母畫面中將由 Swap 接手。</string>
+    <string name="tv_adblock_swap_plus_desc">廣告期間依然保持 1080p 流暢播放（不支援 1440p）。多畫面與子母畫面使用 Swap。</string>
+    <string name="tv_adblock_swap_plus_summary">廣告插播期間保持 1080p 畫質與流暢播放，無中斷且不降至 360p（不支援 1440p）。多畫面和子母畫面模式回退至 Swap。</string>
     <string name="tv_adblock_vod_desc">延遲約 30 秒，無廣告。支援 1440p（需開啟 VOD）。</string>
     <string name="tv_vod_audio_recovery">還原 VOD 靜音音訊</string>
     <string name="tv_vod_audio_recovery_summary">當原始音訊仍在 Twitch 可用時，嘗試還原 VOD、直播 DVR 回看與 Adblock (VOD) 中被 DMCA 靜音的片段（視個別 VOD 而定，不保證 100% 成功）。進度條顯示綠色（已還原）與紅色（靜音）。</string>
@@ -1549,8 +1549,8 @@
     <string name="interface_mode_tv">電視</string>
     <string name="interface_mode_mobile">手機</string>
     <string name="mobile_accent_color_title">強調色</string>
-    <string name="mobile_adblock_swap_plus_desc">無縫播放，最高 1080p（不支援 1440p）。</string>
-    <string name="mobile_adblock_swap_plus_summary">無縫替換廣告，不卡頓也不降至 360p。最高 1080p（不支援 1440p）。</string>
+    <string name="mobile_adblock_swap_plus_desc">廣告期間依然保持 1080p 流暢播放（不支援 1440p）。</string>
+    <string name="mobile_adblock_swap_plus_summary">廣告插播期間保持 1080p 畫質與流暢播放，無中斷且不降至 360p（不支援 1440p）。</string>
     <string name="mobile_adblock_vod_desc">延遲約 30 秒，無廣告。支援 1440p（需開啟 VOD）。</string>
     <string name="mobile_adblock_vod_summary">透過目前直播 VOD 播放（約延遲 30 秒）以略過廣告。支援 1440p（需頻道開啟 VOD）。</string>
     <string name="proxy_protocol">通訊協定</string>
