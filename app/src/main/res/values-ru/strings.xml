@@ -319,7 +319,7 @@
     <string name="handle_audio_becoming_noisy">Пауза при отключении наушников</string>
     <string name="proxy_playback_access_token">Проксировать токен доступа проигрывания</string>
     <string name="proxy_multivariant_playlist">Проксировать многовариантный плейлист</string>
-    <string name="proxy_media_playlist">Проксировать плейлист медиа при обнаружении рекламы</string>
+    <string name="proxy_media_playlist">Прокси медиа-плейлиста</string>
     <string name="proxy_host">Хост</string>
     <string name="proxy_port">Порт</string>
     <string name="proxy_user">Имя пользователя</string>
@@ -932,7 +932,7 @@
     <string name="tv_proxy_mode_always">Всегда</string>
     <string name="tv_proxy_mode_ads">Во время рекламы</string>
     <string name="tv_proxies_1440p">Публичные прокси ограничены 1080p. Для 1440p используйте прокси, который его передаёт, или выберите «Во время рекламы», чтобы получать 1440p вне рекламы.</string>
-    <string name="tv_adblock_summary_1440p">Временно переключается на 360p во время рекламы, затем возвращает полное качество (поддерживается 1440p).</string>
+    <string name="tv_adblock_summary_1440p">Переключается на 360p во время рекламы с короткими паузами потока, затем возвращает максимальное качество (поддержка 1440p).</string>
     <string name="tv_chat_sub_prime">Prime</string>
     <string name="tv_chat_sub_tier">Уровень %1$d</string>
     <string name="tv_chat_sub">%1$s оформил подписку</string>
@@ -1498,10 +1498,10 @@
     <string name="tv_chat_qr_regenerate">Обновить QR-ссылку</string>
     <string name="tv_chat_qr_regenerated">Создана новая QR-ссылка — прежние устройства отключены</string>
     <string name="tv_chat_qr_reconnect">Переподключить</string>
-    <string name="tv_adblock_swap_desc">Снижает до 360p во время рекламы. Поддерживает 1440p.</string>
+    <string name="tv_adblock_swap_desc">Снижение до 360p с обрывами во время рекламы. Поддержка 1440p.</string>
     <string name="tv_adblock_swap_plus_title">Adblock (Swap+)</string>
-    <string name="tv_adblock_swap_plus_desc">Без обрывов, до 1080p (без 1440p). В мультистриме и PiP используется Swap.</string>
-    <string name="tv_adblock_swap_plus_summary">Незаметно заменяет рекламу без зависаний и падения до 360p. До 1080p (1440p не поддерживается). В мультистриме и PiP используется Swap.</string>
+    <string name="tv_adblock_swap_plus_desc">Плавно в 1080p даже во время рекламы (без 1440p). В мультистриме и PiP используется Swap.</string>
+    <string name="tv_adblock_swap_plus_summary">Сохраняет плавный поток в качестве 1080p во время рекламных пауз без обрывов и снижения до 360p (без 1440p). В мультистриме и PiP используется Swap.</string>
     <string name="tv_adblock_vod_desc">Задержка ~30 с, без рекламы. Поддерживает 1440p (нужны VOD).</string>
     <string name="tv_vod_audio_recovery">Восстанавливать заглушённый звук VOD</string>
     <string name="tv_vod_audio_recovery_summary">Пытается восстановить заглушённый по DMCA звук в VOD, перемотке DVR и Adblock (VOD), если оригинал ещё доступен на Twitch (не гарантируется на 100% для всех VOD). Показывает зелёные (восстановлено) и красные (без звука) участки на шкале.</string>
@@ -1549,8 +1549,8 @@
     <string name="interface_mode_tv">ТВ</string>
     <string name="interface_mode_mobile">Мобильный</string>
     <string name="mobile_accent_color_title">Цвет акцента</string>
-    <string name="mobile_adblock_swap_plus_desc">Плавный поток до 1080p (1440p не поддерживается).</string>
-    <string name="mobile_adblock_swap_plus_summary">Незаметно заменяет рекламу без зависаний и падения до 360p. До 1080p (1440p не поддерживается).</string>
+    <string name="mobile_adblock_swap_plus_desc">Плавно в 1080p даже во время рекламы (без 1440p).</string>
+    <string name="mobile_adblock_swap_plus_summary">Сохраняет плавный поток в качестве 1080p во время рекламных пауз без обрывов и снижения до 360p (без 1440p).</string>
     <string name="mobile_adblock_vod_desc">Задержка ~30 с, без рекламы. Поддерживает 1440p (нужны VOD).</string>
     <string name="mobile_adblock_vod_summary">Воспроизводит эфир через текущий VOD (задержка ~30 с) без рекламы. Поддерживается 1440p (на канале должны быть включены VOD).</string>
     <string name="proxy_protocol">Протокол</string>
