@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         /** Opening the other streams or switching loads it again when it is older than this. */
         private const val QUEUE_FRESH_MS = 30_000L
         /** Settle delay before auto-switching sections when stepping through the TV side menu without OK. */
-        private const val TV_MENU_HOVER_SETTLE_MS = 130L
+        private const val TV_MENU_HOVER_SETTLE_MS = 350L
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -2488,6 +2488,7 @@ class MainActivity : AppCompatActivity() {
         tvMenuState.collapsed = false
         if (!isTvMenuShown) {
             isTvMenuShown = true
+            com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.stopAll()
             updateTvMenuBackCallback()
             menu.animate().cancel()
             menu.visibility = View.VISIBLE

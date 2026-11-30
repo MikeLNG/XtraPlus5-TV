@@ -4621,7 +4621,12 @@ class ExoPlayerService : BasePlaybackService() {
      * Resilient background live-stream recovery: retries fetching a fresh Twitch access token with exponential backoff
      * when a brief Wi-Fi/CDN blip interrupts playback, stopping cleanly if Twitch confirms the streamer went offline.
      */
-    private fun scheduleLiveRecovery(generation: Int, login: String?, initialDelayMs: Long? = null) {
+    private fun scheduleLiveRecovery(
+        generation: Int,
+        login: String?,
+        initialDelayMs: Long? = null,
+        checkOfflineImmediately: Boolean = false,
+    ) {
         if (login.isNullOrBlank() || type != STREAM || intentionalStopOrPause || streamEnded ||
             waitingIntegrity || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
         ) {
@@ -4656,7 +4661,7 @@ class ExoPlayerService : BasePlaybackService() {
             if (visiblePlayer?.isPlaying == true) {
                 return@launch
             }
-            if (attempt >= 1 && isNetworkValidated()) {
+            if ((attempt >= 1 || checkOfflineImmediately) && isNetworkValidated()) {
                 val stillLive = runCatching {
                     val user = xtraModule.graphQLRepository.loadQueryUsersStream(
                         networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
@@ -4669,6 +4674,7 @@ class ExoPlayerService : BasePlaybackService() {
                 if (!stillLive) {
                     if (generation == streamGeneration && channelLogin == login && !streamEnded) {
                         streamEnded = true
+                        player?.stop()
                         serviceListener?.toast(R.string.stream_ended, Toast.LENGTH_LONG)
                     }
                     return@launch
@@ -4687,8 +4693,8 @@ class ExoPlayerService : BasePlaybackService() {
     /**
      * Lightweight defensive watchdog for long-running live streams: completely inert while playback advances normally,
      * during intentional pause/stop, ad blocking, or genuine stream end; after ~5s of silent STATE_IDLE / unintended
-     * pause / frozen position (or 15s of zero-progress buffering), performs a soft kick to the live edge first (just
-     * like pressing Play on the remote) and escalates to a full token reload only if needed.
+     * pause / frozen position (or 8s of initial zero-frame buffering / 15s of mid-stream zero-progress buffering),
+     * checks offline status / recovers automatically.
      */
     private fun startLiveWatchdog() {
         lifecycleScope.launch {
@@ -4696,6 +4702,7 @@ class ExoPlayerService : BasePlaybackService() {
             var idleOrPausedSec = 0
             var frozenReadySec = 0
             var stuckBufferingSec = 0
+            var initialBufferingSec = 0
             var healthyPlaySec = 0
             var lastPos = androidx.media3.common.C.TIME_UNSET
             var lastBuffered = androidx.media3.common.C.TIME_UNSET
@@ -4705,6 +4712,7 @@ class ExoPlayerService : BasePlaybackService() {
                 idleOrPausedSec = 0
                 frozenReadySec = 0
                 stuckBufferingSec = 0
+                initialBufferingSec = 0
                 healthyPlaySec = 0
                 lastPos = androidx.media3.common.C.TIME_UNSET
                 lastBuffered = androidx.media3.common.C.TIME_UNSET
@@ -4748,6 +4756,7 @@ class ExoPlayerService : BasePlaybackService() {
                 if (!p.playWhenReady) {
                     frozenReadySec = 0
                     stuckBufferingSec = 0
+                    initialBufferingSec = 0
                     healthyPlaySec = 0
                     idleOrPausedSec++
                     if (idleOrPausedSec >= 5) {
@@ -4783,6 +4792,7 @@ class ExoPlayerService : BasePlaybackService() {
                     Player.STATE_IDLE -> {
                         frozenReadySec = 0
                         stuckBufferingSec = 0
+                        initialBufferingSec = 0
                         healthyPlaySec = 0
                         idleOrPausedSec++
                         if (idleOrPausedSec >= 5) {
@@ -4799,6 +4809,7 @@ class ExoPlayerService : BasePlaybackService() {
                     Player.STATE_READY -> {
                         idleOrPausedSec = 0
                         stuckBufferingSec = 0
+                        initialBufferingSec = 0
                         val pos = p.currentPosition
                         if (p.isPlaying && pos != lastPos) {
                             frozenReadySec = 0
@@ -4830,6 +4841,24 @@ class ExoPlayerService : BasePlaybackService() {
                         healthyPlaySec = 0
                         val pos = p.currentPosition
                         val buf = p.bufferedPosition
+                        val awaitingFirstOutput = !streamPictureShown &&
+                            (quality?.name != VideoQuality.AUDIO_ONLY_QUALITY || pos <= 0L)
+                        if (awaitingFirstOutput) {
+                            initialBufferingSec++
+                            if (initialBufferingSec >= INITIAL_BUFFERING_OFFLINE_CHECK_SEC) {
+                                initialBufferingSec = 0
+                                stuckBufferingSec = 0
+                                softKickUsed = false
+                                scheduleLiveRecovery(
+                                    streamGeneration,
+                                    channelLogin,
+                                    initialDelayMs = 250L,
+                                    checkOfflineImmediately = true,
+                                )
+                            }
+                        } else {
+                            initialBufferingSec = 0
+                        }
                         if (pos == lastPos && buf == lastBuffered) {
                             stuckBufferingSec++
                             if (stuckBufferingSec >= 15) {
@@ -5175,6 +5204,8 @@ class ExoPlayerService : BasePlaybackService() {
 
     /** What the notification sent last showed: it is only sent again when something of it changed (not at every playlist). */
     private var lastNotificationKey: String? = null
+    private var lastNotificationSentAt = 0L
+    private var pendingNotificationJob: Job? = null
 
     private fun sendNotification(bitmap: Bitmap?) {
         (secondaryPlayer ?: player)?.let { player ->
@@ -5188,6 +5219,22 @@ class ExoPlayerService : BasePlaybackService() {
             if (key == lastNotificationKey) {
                 return
             }
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsed = now - lastNotificationSentAt
+            if (lastNotificationSentAt != 0L && elapsed < NOTIFICATION_MIN_INTERVAL_MS) {
+                pendingNotificationJob?.cancel()
+                pendingNotificationJob = lifecycleScope.launch {
+                    delay(NOTIFICATION_MIN_INTERVAL_MS - elapsed)
+                    pendingNotificationJob = null
+                    if (created && started) {
+                        sendNotification(resolveArtworkBitmap())
+                    }
+                }
+                return
+            }
+            pendingNotificationJob?.cancel()
+            pendingNotificationJob = null
+            lastNotificationSentAt = now
             lastNotificationKey = key
             val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(this, getString(R.string.notification_playback_channel_id))
@@ -5576,6 +5623,9 @@ class ExoPlayerService : BasePlaybackService() {
         lastPlaybackStateKey = null
         lastMetadataKey = null
         lastNotificationKey = null
+        lastNotificationSentAt = 0L
+        pendingNotificationJob?.cancel()
+        pendingNotificationJob = null
         savePositionTimer?.cancel()
         savePositionTimer = null
         vodSeekSaveHandler.removeCallbacks(vodSeekSaveRunnable)
@@ -5778,6 +5828,8 @@ class ExoPlayerService : BasePlaybackService() {
         const val MEDIA_PLAYLIST_REGEX = "^(?:[a-z0-9.-]+\\.playlist\\.(?:live-video|ttvnw)\\.net|video-weaver\\.[a-z0-9-]+\\.hls\\.(?:live-video|ttvnw)\\.net)$"
 
         private const val NOTIFICATION_ID = 1001
+        private const val NOTIFICATION_MIN_INTERVAL_MS = 300L
+        private const val INITIAL_BUFFERING_OFFLINE_CHECK_SEC = 8
         private const val GROUP_KEY = "com.github.andreyasadchy.xtra.PLAYBACK_NOTIFICATIONS"
 
         private const val REQUEST_CODE_RESUME = 0

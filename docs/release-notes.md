@@ -7,6 +7,9 @@
   - **Compact Mobile Badge**: Ultra-compact micro-capsule with shield, live countdown, and a **segmented progress bar** for both **Swap** and **Swap+**.
   - Keeps *"Back to live…"* progress, *"On hold"* notices, fallback notices, and badge toggle behavior unchanged.
 - **Native Twitch Recent Chat Messages**: When logged in, chat now loads recent messages directly from Twitch (GraphQL) so recent chat history works on **all** channels — even small channels not tracked by third-party recent-messages servers (with automatic fallback when logged out or disabled under *Settings → Chat*).
+- **Smoother TV Side Menu (Navigate without OK)**: Increased the auto-switch settle delay so scrolling up and down through the side menu stays fluid without loading intermediate pages, and paused Home video previews while the side menu is open.
+- **Faster Offline / Stalled Stream Detection**: When a live stream stalls on initial loading with no video for ~8 seconds, XtraPlus now immediately checks whether the streamer went offline (showing *"Stream ended"* right away) or automatically reloads the stream.
+- **Reliable Now-Playing Notification on Fast Zapping**: Coalesces rapid playback notification updates so Android never drops the latest channel info during quick channel switching.
 
 ### Install
 Download the 1.4.9.5 APK below and install it over the previous version — your settings and account are kept.

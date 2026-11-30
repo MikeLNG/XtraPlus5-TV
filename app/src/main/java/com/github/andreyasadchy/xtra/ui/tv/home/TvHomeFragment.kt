@@ -981,7 +981,10 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         }
         stopPreview()
         val context = context ?: return
-        if (login.isNullOrBlank() || !context.prefs().getBoolean(C.UI_TV_PREVIEW, true) || com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended) {
+        val sideMenuOpen = (activity as? MainActivity)?.isTvSideMenuOpen() == true
+        if (login.isNullOrBlank() || !context.prefs().getBoolean(C.UI_TV_PREVIEW, true) ||
+            com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended || sideMenuOpen
+        ) {
             return
         }
         scheduledLogin = login
@@ -989,8 +992,15 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         scheduledOwner = owner
         previewJob = viewLifecycleOwner.lifecycleScope.launch {
             delay(com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.startDelayMs(context))
+            if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended ||
+                (activity as? MainActivity)?.isTvSideMenuOpen() == true
+            ) {
+                return@launch
+            }
             val url = com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.getPlaylistUrl(context, login) ?: return@launch
-            if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended) {
+            if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended ||
+                (activity as? MainActivity)?.isTvSideMenuOpen() == true
+            ) {
                 return@launch
             }
             com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.releaseOthers(this@TvHomeFragment)
