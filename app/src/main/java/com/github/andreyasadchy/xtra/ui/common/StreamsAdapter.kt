@@ -263,7 +263,7 @@ class StreamsAdapter(
                         viewers.visibility = View.VISIBLE
                         val count = item.viewerCount ?: 0
                         val formatted = TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
-                        viewers.text = if (compactMobileGrid) {
+                        viewers.text = if (!isTv) {
                             formatted
                         } else {
                             context.resources.getQuantityString(R.plurals.viewers, count, formatted)
