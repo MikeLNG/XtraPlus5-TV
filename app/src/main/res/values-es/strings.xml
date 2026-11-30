@@ -451,7 +451,11 @@
     <string name="minimize">Minimizar</string>
     <string name="player_menu_settings">Configuración del menú del reproductor</string>
     <string name="chapters">Capítulos</string>
-    <string name="seek_to_live">Ir al En vivo</string>
+    <string name="seek_to_live">Sincronizar con el directo</string>
+    <string name="seek_to_live_summary">Muestra la latencia del directo en una pastilla clicable para volver lo más cerca posible del directo</string>
+    <string name="synced_to_live">Sincronizado con el directo</string>
+    <string name="already_at_live_edge">Ya estás lo más cerca posible del directo</string>
+    <string name="sync_to_live_ad_unavailable">No disponible durante un anuncio</string>
     <string name="audio_compressor">Compresor de audio</string>
     <string name="subtitles">Subtítulos</string>
     <string name="chat_input_toggle">Alternar entrada de chat</string>
@@ -602,7 +606,7 @@
     <string name="tv_live">EN DIRECTO</string>
     <string name="tv_stats_for_nerds">Estadísticas para nerds</string>
     <string name="tv_reload">Recargar</string>
-    <string name="tv_go_to_live">Ir al directo</string>
+    <string name="tv_go_to_live">Sincronizar con el directo</string>
     <string name="tv_more">Más</string>
     <string name="tv_aspect_ratio">Relación de aspecto</string>
     <string name="tv_write_message">Escribir en el chat</string>

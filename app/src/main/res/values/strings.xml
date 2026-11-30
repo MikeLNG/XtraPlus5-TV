@@ -465,7 +465,11 @@
     <string name="minimize">Minimize</string>
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
-    <string name="seek_to_live">Seek to live</string>
+    <string name="seek_to_live">Sync to live</string>
+    <string name="seek_to_live_summary">Shows live latency on a clickable pill to jump back as close to live as possible</string>
+    <string name="synced_to_live">Synced to live</string>
+    <string name="already_at_live_edge">Already as close to live as possible</string>
+    <string name="sync_to_live_ad_unavailable">Sync to live unavailable during an ad</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
@@ -616,7 +620,7 @@
     <string name="tv_live">LIVE</string>
     <string name="tv_stats_for_nerds">Stats for nerds</string>
     <string name="tv_reload">Reload</string>
-    <string name="tv_go_to_live">Go to live</string>
+    <string name="tv_go_to_live">Sync to live</string>
     <string name="tv_more">More</string>
     <string name="tv_aspect_ratio">Aspect ratio</string>
     <string name="tv_write_message">Write in chat</string>

@@ -446,7 +446,11 @@
     <string name="minimize">Свернуть</string>
     <string name="player_menu_settings">Настройки меню проигрывателя</string>
     <string name="chapters">Главы</string>
-    <string name="seek_to_live">Перейти к прямому эфиру</string>
+    <string name="seek_to_live">Синхронизировать с эфиром</string>
+    <string name="seek_to_live_summary">Показывает задержку трансляции на кликабельном значке для возврата максимально близко к прямому эфиру</string>
+    <string name="synced_to_live">Синхронизировано с эфиром</string>
+    <string name="already_at_live_edge">Уже максимально близко к прямому эфиру</string>
+    <string name="sync_to_live_ad_unavailable">Недоступно во время рекламы</string>
     <string name="audio_compressor">Компрессор звука</string>
     <string name="subtitles">Субтитры</string>
     <string name="chat_input_toggle">Переключение ввода чата</string>
@@ -597,7 +601,7 @@
     <string name="tv_live">В ЭФИРЕ</string>
     <string name="tv_stats_for_nerds">Статистика для гиков</string>
     <string name="tv_reload">Перезагрузить</string>
-    <string name="tv_go_to_live">К прямому эфиру</string>
+    <string name="tv_go_to_live">Синхронизировать с эфиром</string>
     <string name="tv_more">Ещё</string>
     <string name="tv_aspect_ratio">Соотношение сторон</string>
     <string name="tv_write_message">Написать в чат</string>

@@ -447,7 +447,11 @@
     <string name="minimize">Simge Durumuna Küçült</string>
     <string name="player_menu_settings">Oynatıcı menü ayarları</string>
     <string name="chapters">Bölümler</string>
-    <string name="seek_to_live">Canlıya git</string>
+    <string name="seek_to_live">Canlıya eşitle</string>
+    <string name="seek_to_live_summary">Canlı yayın gecikmesini, canlı yayına olabildiğince yakın dönmek için tıklanabilir bir rozette gösterir</string>
+    <string name="synced_to_live">Canlıya eşitlendi</string>
+    <string name="already_at_live_edge">Zaten canlı yayına en yakın noktadasınız</string>
+    <string name="sync_to_live_ad_unavailable">Reklam sırasında kullanılamaz</string>
     <string name="audio_compressor">Ses sıkıştırıcı</string>
     <string name="subtitles">Altyazılar</string>
     <string name="chat_input_toggle">Sohbet girişi aç/kapat</string>
@@ -598,7 +602,7 @@
     <string name="tv_live">CANLI</string>
     <string name="tv_stats_for_nerds">Meraklısı için istatistikler</string>
     <string name="tv_reload">Yeniden yükle</string>
-    <string name="tv_go_to_live">Canlıya git</string>
+    <string name="tv_go_to_live">Canlıya eşitle</string>
     <string name="tv_more">Daha fazla</string>
     <string name="tv_aspect_ratio">En boy oranı</string>
     <string name="tv_write_message">Sohbete yaz</string>

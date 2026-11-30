@@ -446,7 +446,11 @@
     <string name="minimize">Minimieren</string>
     <string name="player_menu_settings">Player-Menüeinstellungen</string>
     <string name="chapters">Kapitel</string>
-    <string name="seek_to_live">Zum Live-Punkt springen</string>
+    <string name="seek_to_live">Mit Live synchronisieren</string>
+    <string name="seek_to_live_summary">Zeigt die Live-Latenz auf einer anklickbaren Pille an, um so nah wie möglich an das Live-Bild zu springen</string>
+    <string name="synced_to_live">Mit Live synchronisiert</string>
+    <string name="already_at_live_edge">Bereits so nah wie möglich am Live-Bild</string>
+    <string name="sync_to_live_ad_unavailable">Während einer Werbung nicht verfügbar</string>
     <string name="audio_compressor">Audiokompressor</string>
     <string name="subtitles">Untertitel</string>
     <string name="chat_input_toggle">Chateingabe umschalten</string>
@@ -597,7 +601,7 @@
     <string name="tv_live">LIVE</string>
     <string name="tv_stats_for_nerds">Statistiken für Nerds</string>
     <string name="tv_reload">Neu laden</string>
-    <string name="tv_go_to_live">Zum Live-Bild</string>
+    <string name="tv_go_to_live">Mit Live synchronisieren</string>
     <string name="tv_more">Mehr</string>
     <string name="tv_aspect_ratio">Seitenverhältnis</string>
     <string name="tv_write_message">In den Chat schreiben</string>

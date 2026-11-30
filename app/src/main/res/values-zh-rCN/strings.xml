@@ -446,7 +446,11 @@
     <string name="minimize">Minimize</string>
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
-    <string name="seek_to_live">Seek to live</string>
+    <string name="seek_to_live">同步到直播</string>
+    <string name="seek_to_live_summary">在可点击胶囊上显示直播延迟，随时跳回尽可能接近实时画面</string>
+    <string name="synced_to_live">已同步到直播</string>
+    <string name="already_at_live_edge">已处于最接近直播的位置</string>
+    <string name="sync_to_live_ad_unavailable">广告期间无法同步到直播</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
@@ -597,7 +601,7 @@
     <string name="tv_live">直播</string>
     <string name="tv_stats_for_nerds">详细统计信息</string>
     <string name="tv_reload">重新加载</string>
-    <string name="tv_go_to_live">回到直播</string>
+    <string name="tv_go_to_live">同步到直播</string>
     <string name="tv_more">更多</string>
     <string name="tv_aspect_ratio">画面比例</string>
     <string name="tv_write_message">在聊天中发言</string>

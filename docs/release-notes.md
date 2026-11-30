@@ -1,20 +1,17 @@
-# XtraPlus 1.4.9.5
+# XtraPlus 1.4.9.6
 
-### Improvements & New Features
-- **Redesigned Adblock Badge (TV & Mobile, Swap & Swap+)**:
-  - **Swap+** now shows full ad-break progress, live countdown, and the active shadow player & resolution (e.g. `frontpage · 1080p`), matching **Swap**.
-  - **Sleeker TV Badge**: Smaller, frosted mini-card with roll label, live countdown, player/resolution subtitle, and a **segmented progress bar** (one segment per ad instead of `2/3` text).
-  - **Compact Mobile Badge**: Ultra-compact micro-capsule with shield, live countdown, and a **segmented progress bar** for both **Swap** and **Swap+**.
-  - Keeps *"Back to live…"* progress, *"On hold"* notices, fallback notices, and badge toggle behavior unchanged.
-- **Native Twitch Recent Chat Messages**: When logged in, chat now loads recent messages directly from Twitch (GraphQL) so recent chat history works on **all** channels — even small channels not tracked by third-party recent-messages servers (with automatic fallback when logged out or disabled under *Settings → Chat*).
-- **Smoother TV Side Menu (Navigate without OK)**: Increased the auto-switch settle delay so scrolling up and down through the side menu stays fluid without loading intermediate pages, and paused Home video previews while the side menu is open.
-- **Faster VOD Loading & Thumbnail**: VOD audio recovery now probes muted sections in parallel (~1s instead of ~7–8s on VODs with multiple muted sections), VODs now display their thumbnail instead of a black screen while loading on TV, and the TV loading spinner properly uses your chosen accent color.
-- **Richer Recommended Channels & Followed VODs "See all"**: The TV Home *Recommended channels* row now displays many more streamers and its *See all* opens a matching full grid of recommended channels; *Latest VODs from followed channels* now has a *See all* card opening *Followed videos* (even if the side-menu shortcut is hidden).
-- **Smoother Multi-Stream Startup**: Restored the pre-1.4.8 live buffer in Multi-Stream so multiple high-bitrate streams no longer stutter during the first seconds.
-- **Mobile Points, Drops, Polls & Clip Creation Fix**: Fixed authentication fallback so Channel Points, Twitch Drops, Polls/Predictions, and Create Clip work seamlessly when logged in via standard web/mobile login (no longer returning `unauthenticated` or empty Drops).
-- **Stats for Nerds — Player & Proxy Info**: Added active **Player** (e.g. `Main (embed)`, `Swap+ (frontpage)`, `Swap (autoplay)`, `VOD`) and **Proxy** (`None (direct)` or active proxy host/scope) lines to Stats for Nerds on TV and Mobile.
-- **Faster Offline / Stalled Stream Detection**: When a live stream stalls on initial loading with no video for ~8 seconds, XtraPlus now immediately checks whether the streamer went offline (showing *"Stream ended"* right away) or automatically reloads the stream.
-- **Reliable Now-Playing Notification on Fast Zapping**: Coalesces rapid playback notification updates so Android never drops the latest channel info during quick channel switching.
+### Improvements & Fixes
+- **Sync to Live Button with Live Latency (TV & Mobile, opt-in)**:
+  - New optional **Sync to live** button (`• 2.4 s ⏭`) under **Settings → Player → Player buttons → Sync to live** on both **TV and Mobile** (disabled by default).
+  - Displays live stream latency with a color-coded status dot (green live, amber lagging, purple in VOD Adblock mode) and jumps as close to the live edge as possible on click — or notifies you if you are already at the live edge.
+  - Automatically switches to the red **`● LIVE`** button when rewound in DVR or paused (no duplicate buttons).
+  - Works safely in **VOD Adblock** mode (stays in VOD mode) and avoids interrupting active **Swap / Swap+** ad breaks with a clear toast.
+  - The **TV Remote Shortcut (*Sync to live*)** uses the same sync behavior and toast feedback.
+- **Mobile & TV Card UI Polish**:
+  - **Mobile Cards & Background**: Added a compact eye icon on viewer badges (`👁 13.3K`) across 1-column, multi-column, compact, and Category/Game cards; aligned and scaled the language flag badge (`🇫🇷 FR`) across all column counts; shortened stream uptime (`1 h 21` / `39 min`) in 1-column view; added the white dot to the `● LIVE` badge; added extra bottom padding so category text never clips; removed the tinted accent glow behind mobile screens for a crisp solid theme / AMOLED black background.
+  - **TV Home Cards**: Moved the `👁` viewer badge to the bottom-left corner (matching Mobile across all 4 corners on stream and Multi-Stream cards, with the active *Playing / PiP* badge beside `● LIVE` at top-left), and refined the French top-week header wording (*"Plus regardé cette semaine : …"*).
+- **Fix `RW` / Media-Key Long-Press Rewind on TV Live Streams**:
+  - Fixed an issue where long-pressing `RW` (or other media keys) to trigger a custom TV remote shortcut on a live stream also rewound playback ~30 s into the past. VOD, DVR, and mobile seeking remain unchanged.
 
 ### Install
-Download the 1.4.9.5 APK below and install it over the previous version — your settings and account are kept.
+Download the 1.4.9.6 APK below and install it over the previous version — your settings and account are kept.

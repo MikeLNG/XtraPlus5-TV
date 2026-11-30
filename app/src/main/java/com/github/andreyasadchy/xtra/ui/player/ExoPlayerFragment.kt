@@ -638,6 +638,9 @@ class ExoPlayerFragment : PlayerFragment() {
             return
         }
         with(binding.playerControls) {
+            if (playbackService?.type == BasePlaybackService.STREAM) {
+                updateLiveLatencyPill(showDirectButton = false)
+            }
             if (!progressBar.isPressed) {
                 val service = playbackService
                 val isVideo = service?.type == BasePlaybackService.VIDEO

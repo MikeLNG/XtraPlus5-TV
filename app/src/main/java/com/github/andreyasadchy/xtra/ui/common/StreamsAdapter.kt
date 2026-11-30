@@ -251,6 +251,7 @@ class StreamsAdapter(
                         thumbnail.visibility = View.GONE
                     }
                     mobileLiveBadge?.visibility = if (item.thumbnailURL != null) View.VISIBLE else View.GONE
+                    thumbnailBottomScrim?.visibility = if (item.thumbnailURL != null) View.VISIBLE else View.GONE
                     val mobileCols = if (!isTv) {
                         if (context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
                             context.prefs().getString(C.PORTRAIT_COLUMN_COUNT, "1")?.toIntOrNull() ?: 1
@@ -263,7 +264,7 @@ class StreamsAdapter(
                         viewers.visibility = View.VISIBLE
                         val count = item.viewerCount ?: 0
                         val formatted = TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
-                        viewers.text = if (compactMobileGrid) {
+                        viewers.text = if (!isTv) {
                             formatted
                         } else {
                             context.resources.getQuantityString(R.plurals.viewers, count, formatted)
@@ -282,12 +283,8 @@ class StreamsAdapter(
                         }
                         if (text != null) {
                             uptime.visibility = View.VISIBLE
-                            // TV or compact multi-column mobile grid: short badge ("2 h 39") so badges never overlap
-                            uptime.text = if (isTv || compactMobileGrid) {
-                                com.github.andreyasadchy.xtra.ui.tv.TvUptime.format(context, item.createdAt) ?: text
-                            } else {
-                                context.getString(R.string.uptime, text)
-                            }
+                            // Short badge ("1 h 21" / "39 min") across TV and Mobile so thumbnails stay clean
+                            uptime.text = com.github.andreyasadchy.xtra.ui.tv.TvUptime.format(context, item.createdAt) ?: text
                         } else {
                             uptime.visibility = View.GONE
                         }
@@ -302,9 +299,24 @@ class StreamsAdapter(
                     if (langCode != null) {
                         languageBadge.visibility = View.VISIBLE
                         languageBadge.text = langCode
-                        val flagDrawable = StreamLanguageBadge.createFlagDrawable(context, langCode)
+                        val flagW = when {
+                            isTv -> 14f
+                            compactMobileGrid -> 10f
+                            else -> 12f
+                        }
+                        val flagH = when {
+                            isTv -> 10f
+                            compactMobileGrid -> 7f
+                            else -> 8.5f
+                        }
+                        val flagPadDp = when {
+                            isTv -> 5
+                            compactMobileGrid -> 3
+                            else -> 4
+                        }
+                        val flagDrawable = StreamLanguageBadge.createFlagDrawable(context, langCode, flagW, flagH)
                         languageBadge.compoundDrawablePadding = if (flagDrawable != null) {
-                            (5 * context.resources.displayMetrics.density).toInt()
+                            (flagPadDp * context.resources.displayMetrics.density).toInt()
                         } else 0
                         languageBadge.setCompoundDrawablesRelative(flagDrawable, null, null, null)
                     } else {
@@ -379,7 +391,7 @@ class StreamsAdapter(
                             username = username,
                             gameName = gameName,
                             primaryBadges = listOf(viewers),
-                            secondaryBadges = listOf(mobileLiveBadge, uptime),
+                            secondaryBadges = listOf(mobileLiveBadge, uptime, languageBadge),
                         )
                     }
                 } else {

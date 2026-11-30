@@ -384,11 +384,12 @@ object MobileUi {
                 cols == 2 -> (8 * d).toInt()
                 else -> (10 * d).toInt()
             }
-            if (lp.marginStart != hMargin || lp.topMargin != vMargin) {
+            val vBottomMargin = vMargin + (3 * d).toInt()
+            if (lp.marginStart != hMargin || lp.topMargin != vMargin || lp.bottomMargin != vBottomMargin) {
                 lp.marginStart = hMargin
                 lp.marginEnd = hMargin
                 lp.topMargin = vMargin
-                lp.bottomMargin = vMargin
+                lp.bottomMargin = vBottomMargin
                 textParent.layoutParams = lp
             }
         }
