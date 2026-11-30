@@ -6277,7 +6277,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(hudFocusListener)
         // loading circle in the color of accent
         if (com.github.andreyasadchy.xtra.ui.tv.TvAccent.current != null) {
-            (binding.bufferingIndicator as? android.widget.ProgressBar)?.indeterminateTintList = com.github.andreyasadchy.xtra.ui.tv.TvAccent.colorList
+            val indicator = binding.bufferingIndicator
+            if (indicator is com.google.android.material.progressindicator.BaseProgressIndicator<*>) {
+                indicator.setIndicatorColor(com.github.andreyasadchy.xtra.ui.tv.TvAccent.color)
+            } else {
+                (indicator as? android.widget.ProgressBar)?.indeterminateTintList = com.github.andreyasadchy.xtra.ui.tv.TvAccent.colorList
+            }
         }
         // the dimming of the streams, as it is now and when it changes
         com.github.andreyasadchy.xtra.ui.tv.TvDim.removeListener(tvDimListener)

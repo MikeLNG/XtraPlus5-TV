@@ -428,7 +428,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                                                     stopPreview()
                                                     findNavController().navigate(
                                                         com.github.andreyasadchy.xtra.ui.top.TopStreamsFragmentDirections.actionGlobalTopFragment(
-                                                            sort = com.github.andreyasadchy.xtra.ui.common.StreamsSortDialog.SORT_RELEVANCE,
+                                                            sort = com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.SORT_SUGGESTED,
                                                             title = getString(R.string.tv_home_row_recommended),
                                                         )
                                                     )
@@ -468,7 +468,21 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                                     ?.filterNot { video -> isRecording(video, followed) }
                                     ?.takeIf { it.isNotEmpty() }
                                     ?.let { list ->
-                                        add(TvHomeSection.Videos(entry.id, TvHomeRow(getString(R.string.tv_followed_videos_row), list, 0, R.drawable.tv_ic_video_library)))
+                                        add(
+                                            TvHomeSection.Videos(
+                                                entry.id,
+                                                TvHomeRow(
+                                                    title = getString(R.string.tv_followed_videos_row),
+                                                    items = list,
+                                                    seeAllId = 0,
+                                                    icon = R.drawable.tv_ic_video_library,
+                                                    onSeeAll = {
+                                                        stopPreview()
+                                                        (activity as? MainActivity)?.openTvFollowedVideos()
+                                                    },
+                                                )
+                                            )
+                                        )
                                     }
                             }
                             TvHomeRows.ROW_FOLLOWED_CLIPS -> {
