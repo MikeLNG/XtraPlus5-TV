@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">Afficher la langue du stream</string>
     <string name="show_stream_language_summary">Affiche un petit badge de code langue sur les miniatures de streams</string>
     <string name="tv_remote_action_scroll_chat">Défiler le chat</string>
+    <string name="tv_remote_action_chat_qr">Chat sur téléphone (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat en pause · ▲▼ Défiler · OK Direct · Retour Quitter</string>
     <string name="tv_chat_scroll_hint_live">Chat en direct · ▲▼ Défiler · Retour Quitter</string>
 </resources>

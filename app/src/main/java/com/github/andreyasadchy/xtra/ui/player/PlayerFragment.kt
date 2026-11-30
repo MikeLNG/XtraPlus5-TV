@@ -5902,6 +5902,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 }
             }
+            Keys.ACTION_CHAT_QR -> {
+                if (!requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) && playbackService?.type != BasePlaybackService.OFFLINE_VIDEO) {
+                    openTvChatQrPanel(alignEnd = true)
+                }
+            }
             Keys.ACTION_STREAM_SWITCHER -> (activity as? MainActivity)?.showStreamSwitcher()
             Keys.ACTION_GO_LIVE -> {
                 getTvDvrStream()?.let { stream ->

@@ -1559,6 +1559,7 @@
     <string name="show_stream_language">Yayın dilini göster</string>
     <string name="show_stream_language_summary">Yayın küçük resimlerinde küçük bir dil kodu rozeti gösterir</string>
     <string name="tv_remote_action_scroll_chat">Sohbeti kaydır</string>
+    <string name="tv_remote_action_chat_qr">Telefonda sohbet (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Sohbet duraklatıldı · ▲▼ Kaydır · OK En son · Geri Çıkış</string>
     <string name="tv_chat_scroll_hint_live">Canlı sohbet · ▲▼ Kaydır · Geri Çıkış</string>
 </resources>

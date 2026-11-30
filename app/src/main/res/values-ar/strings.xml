@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">إظهار لغة البث</string>
     <string name="show_stream_language_summary">عرض شارة صغيرة لرمز اللغة على صور البث المصغرة</string>
     <string name="tv_remote_action_scroll_chat">تمرير الدردشة</string>
+    <string name="tv_remote_action_chat_qr">الدردشة على الهاتف (QR)</string>
     <string name="tv_chat_scroll_hint_paused">الدردشة متوقفة · ▲▼ تمرير · OK الأحدث · رجوع خروج</string>
     <string name="tv_chat_scroll_hint_live">دردشة مباشرة · ▲▼ تمرير · رجوع خروج</string>
 </resources>
