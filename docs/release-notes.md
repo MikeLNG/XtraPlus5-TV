@@ -1,11 +1,12 @@
-# XtraPlus 1.4.9.4
+# XtraPlus 1.4.9.5
 
-### New Features
-- **TV Remote Shortcut for Phone Chat (QR)**: Added a customizable remote shortcut action (**Phone chat (QR)**) under *Settings → Remote shortcuts* to start, open, or disconnect the Wi-Fi phone chat QR companion in one click — without needing to enable auto-start or go through the menus.
-- **Offline Channel Stream Title (TV & Mobile)**: Channel pages now display the streamer's configured broadcast title even when the channel is offline — handy for streamers who update their title to announce schedule changes or upcoming streams.
-
-### Fixes
-- **Tablet Landscape Stream Tags**: Fixed a bug on tablets using the Mobile UI where stream tags were hidden in landscape orientation (3+ columns) and stayed hidden after rotating back to portrait. Tag visibility now adapts to the actual card width in dp and refreshes immediately on rotation.
+### Improvements & New Features
+- **Redesigned Adblock Badge (TV & Mobile, Swap & Swap+)**:
+  - **Swap+** now shows full ad-break progress, live countdown, and the active shadow player & resolution (e.g. `frontpage · 1080p`), matching **Swap**.
+  - **Sleeker TV Badge**: Smaller, frosted mini-card with roll label, live countdown, player/resolution subtitle, and a **segmented progress bar** (one segment per ad instead of `2/3` text).
+  - **Compact Mobile Badge**: Ultra-compact micro-capsule with shield, live countdown, and a **segmented progress bar** for both **Swap** and **Swap+**.
+  - Keeps *"Back to live…"* progress, *"On hold"* notices, fallback notices, and badge toggle behavior unchanged.
+- **Native Twitch Recent Chat Messages**: When logged in, chat now loads recent messages directly from Twitch (GraphQL) so recent chat history works on **all** channels — even small channels not tracked by third-party recent-messages servers (with automatic fallback when logged out or disabled under *Settings → Chat*).
 
 ### Install
-Download the 1.4.9.4 APK below and install it over the previous version — your settings and account are kept.
+Download the 1.4.9.5 APK below and install it over the previous version — your settings and account are kept.

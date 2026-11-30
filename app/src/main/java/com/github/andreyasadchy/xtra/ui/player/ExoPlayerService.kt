@@ -2759,8 +2759,15 @@ class ExoPlayerService : BasePlaybackService() {
         resetAdPod()
     }
 
-    /** What the badge of the ad blocker shows: two lines and the bar (0 to 1, null: no bar). */
-    class AdblockInfo(val title: String, val source: String?, val progress: Float?)
+    /** What the badge of the ad blocker shows: label, source, progress (0..1), countdown, and ad pod segment indices. */
+    class AdblockInfo(
+        val title: String,
+        val source: String?,
+        val progress: Float?,
+        val remainingSeconds: Long? = null,
+        val adPosition: Int = 0,
+        val adCount: Int = 0,
+    )
 
     /** Kind of the ad being blocked, "preroll" or "midroll", for the badge of the ad blocker. */
     private var adRollType: String? = null
@@ -3525,7 +3532,7 @@ class ExoPlayerService : BasePlaybackService() {
                     val base = swap.playerType ?: "backup"
                     val height = secondaryPlayer?.videoFormat?.height?.takeIf { it > 0 }
                         ?: if (swap.playerType == "autoplay" && quality?.name != VideoQuality.AUDIO_ONLY_QUALITY) 360 else null
-                    if (height != null) "$base (${height}p)" else base
+                    if (height != null) "$base · ${height}p" else base
                 }
             } ?: "backup"
             proxyMediaPlaylist -> "proxy"
@@ -3536,12 +3543,39 @@ class ExoPlayerService : BasePlaybackService() {
             backLiveFrom = 0L
             backLiveProgress = 0f
             if (shadowAdActive && !experimentalVodActive) {
-                val rollTitle = when (com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeRollType(channelLogin)) {
+                val shadowInfo = com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeAdInfo(channelLogin)
+                val rollType = shadowInfo?.rollType ?: com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeRollType(channelLogin)
+                val rollTitle = when (rollType) {
                     "preroll" -> R.string.tv_adblock_ad_preroll
                     "midroll" -> R.string.tv_adblock_ad_midroll
                     else -> R.string.tv_adblock_ad
                 }
-                return AdblockInfo(getString(rollTitle), null, null)
+                val startMs = shadowInfo?.startWallMs
+                val endMs = shadowInfo?.endWallMs
+                val position = shadowInfo?.position ?: 0
+                val length = shadowInfo?.length ?: 0
+                val ended = endMs != null && now >= endMs
+                val effectivePosition = if (position > 0 && length > 0) {
+                    if (ended) minOf(position + 1, length) else position
+                } else 0
+                val remainingSec = if (startMs != null && endMs != null && !ended) {
+                    maxOf(1L, (endMs - now + 999) / 1000)
+                } else null
+                val progress = when {
+                    startMs != null && endMs != null && endMs > startMs && !ended ->
+                        ((now - startMs).toFloat() / (endMs - startMs)).coerceIn(0f, 1f)
+                    ended && position > 0 && length > 0 -> if (position >= length) 1f else 0f
+                    else -> null
+                }
+                val shadowSource = shadowInfo?.sourceLabel ?: player?.videoFormat?.height?.takeIf { it > 0 }?.let { "Swap+ · ${it}p" }
+                return AdblockInfo(
+                    title = getString(rollTitle),
+                    source = shadowSource,
+                    progress = progress,
+                    remainingSeconds = remainingSec,
+                    adPosition = effectivePosition,
+                    adCount = length,
+                )
             }
             if (experimentalNoticeTitleRes != 0) {
                 if (!streamPictureShown && player?.playbackState != Player.STATE_READY) {
@@ -3601,20 +3635,25 @@ class ExoPlayerService : BasePlaybackService() {
             // no stream without the ad: the picture waits for the end of the ad
             return AdblockInfo(ad + " · " + getString(R.string.tv_adblock_on_hold), fallbackLabel, null)
         }
-        val title = StringBuilder(ad)
-        if (position > 0 && length > 0) {
-            // between two ads the next one is not marked yet: its number already
-            title.append(' ').append(if (ended) minOf(position + 1, length) else position).append('/').append(length)
-        }
+        val effectivePosition = if (position > 0 && length > 0) {
+            if (ended) minOf(position + 1, length) else position
+        } else 0
+        val remainingSec = if (times != null && !ended) {
+            maxOf(1L, (times.end - now + 999) / 1000)
+        } else null
         val progress = when {
-            times != null && !ended -> {
-                title.append(" · ").append(maxOf(1L, (times.end - now + 999) / 1000)).append(" s")
-                ((now - times.start).toFloat() / (times.end - times.start)).coerceIn(0f, 1f)
-            }
+            times != null && !ended -> ((now - times.start).toFloat() / (times.end - times.start)).coerceIn(0f, 1f)
             ended && position > 0 && length > 0 -> if (position >= length) 1f else 0f
             else -> null
         }
-        return AdblockInfo(title.toString(), displaySource, progress)
+        return AdblockInfo(
+            title = ad,
+            source = displaySource,
+            progress = progress,
+            remainingSeconds = remainingSec,
+            adPosition = effectivePosition,
+            adCount = length,
+        )
     }
 
     /** Keeps the quality of the backup player in line with the quality chosen for the main one. */

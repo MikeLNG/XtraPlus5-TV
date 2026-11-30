@@ -1561,4 +1561,5 @@
     <string name="tv_remote_action_chat_qr">手机聊天 (QR)</string>
     <string name="tv_chat_scroll_hint_paused">聊天已暂停 · ▲▼ 滚动 · 确认 回到底部 · 返回 退出</string>
     <string name="tv_chat_scroll_hint_live">实时聊天 · ▲▼ 滚动 · 返回 退出</string>
+    <string name="use_gql_recent_messages">登录时直接从 Twitch 加载最近消息</string>
 </resources>

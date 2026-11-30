@@ -25,6 +25,7 @@ import com.github.andreyasadchy.xtra.model.chat.Poll
 import com.github.andreyasadchy.xtra.model.chat.Prediction
 import com.github.andreyasadchy.xtra.model.chat.Raid
 import com.github.andreyasadchy.xtra.model.chat.RecentEmote
+import com.github.andreyasadchy.xtra.model.chat.Reply
 import com.github.andreyasadchy.xtra.model.chat.RoomState
 import com.github.andreyasadchy.xtra.model.chat.STVBadge
 import com.github.andreyasadchy.xtra.model.chat.STVUser
@@ -381,7 +382,7 @@ class ChatViewModel(
         loadInitialPinnedAndCoStreamers(null, roomId, login)
     }
 
-    fun startLive(networkLibrary: String?, recentMessagesUrl: String?, channelId: String?, channelLogin: String?, channelName: String?, streamId: String?) {
+    fun startLive(networkLibrary: String?, useGQLRecentMessages: Boolean, recentMessagesUrl: String?, channelId: String?, channelLogin: String?, channelName: String?, streamId: String?) {
         if (chatReadIRCSocket == null && chatReadWebSocket == null && eventSub == null && channelLogin != null) {
             messageLimit = applicationContext.prefs().getInt(C.CHAT_LIMIT, 600)
             this.streamId = streamId
@@ -412,7 +413,7 @@ class ChatViewModel(
                 loadInitialPinnedAndCoStreamers(networkLibrary, initialChannelId, channelLogin)
             }
             if (applicationContext.prefs().getBoolean(C.CHAT_RECENT, true)) {
-                loadRecentMessages(networkLibrary, recentMessagesUrl, channelLogin)
+                loadRecentMessages(networkLibrary, useGQLRecentMessages, recentMessagesUrl, initialChannelId, channelLogin)
             }
             if (initialChannelId == null) {
                 viewModelScope.launch {
@@ -1136,14 +1137,126 @@ class ChatViewModel(
         }
     }
 
-    fun loadRecentMessages(networkLibrary: String?, recentMessagesUrl: String?, channelLogin: String) {
-        if (!recentMessagesUrl.isNullOrBlank()) {
-            viewModelScope.launch {
-                try {
-                    val myId = ownUserId ?: applicationContext.tokenPrefs().getString(C.USER_ID, null)
-                    val myLogin = ownUserLogin ?: applicationContext.tokenPrefs().getString(C.USERNAME, null)
-                    val list = mutableListOf<ChatMessage>()
-                    playerRepository.loadRecentMessages(networkLibrary, recentMessagesUrl, channelLogin, applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString()).messages.forEach { message ->
+    fun loadRecentMessages(
+        networkLibrary: String?,
+        useGQLRecentMessages: Boolean,
+        recentMessagesUrl: String?,
+        channelId: String?,
+        channelLogin: String,
+    ) {
+        val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val tryGql = useGQLRecentMessages && !gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()
+        if (!tryGql && recentMessagesUrl.isNullOrBlank()) return
+
+        viewModelScope.launch {
+            try {
+                val myId = ownUserId ?: applicationContext.tokenPrefs().getString(C.USER_ID, null)
+                val myLogin = ownUserLogin ?: applicationContext.tokenPrefs().getString(C.USERNAME, null)
+                val list = mutableListOf<ChatMessage>()
+
+                fun appendFiltered(msg: ChatMessage) {
+                    recordSeenChatter(msg, channelLogin, myId, myLogin)
+                    if (!com.github.andreyasadchy.xtra.util.chat.ChatBlocklist.shouldFilter(applicationContext, msg, channelLogin, myId, myLogin)) {
+                        if (msg.reply?.message != null && showReplies()) {
+                            val replyLine = ChatMessage(
+                                type = ChatMessage.REPLY_MESSAGE,
+                                reply = msg.reply,
+                                replyParent = msg,
+                                timestamp = msg.timestamp,
+                            )
+                            if (!com.github.andreyasadchy.xtra.util.chat.ChatBlocklist.shouldFilter(applicationContext, replyLine, channelLogin, myId, myLogin)) {
+                                list.add(replyLine)
+                            }
+                        }
+                        list.add(msg)
+                    }
+                }
+
+                var loadedFromGql = false
+                if (tryGql) {
+                    try {
+                        val enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false)
+                        val response = graphQLRepository.loadQueryUserRecentMessages(
+                            networkLibrary,
+                            gqlHeaders,
+                            channelId,
+                            channelLogin.takeIf { channelId.isNullOrBlank() },
+                        )
+                        if (enableIntegrity) {
+                            response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let {
+                                integrity.emit("refresh")
+                                return@launch
+                            }
+                        }
+                        val recent = response.data?.user?.channel?.recentChatMessages
+                        if (recent != null) {
+                            loadedFromGql = true
+                            recent.forEach { message ->
+                                val chatMessage = StringBuilder()
+                                var totalBits: Int? = null
+                                val emotes = message.content?.fragments?.mapNotNull { fragment ->
+                                    fragment.text?.let { text ->
+                                        val bits = fragment.content?.onCheermoteToken?.bitsAmount
+                                        if (bits != null) {
+                                            totalBits = totalBits?.plus(bits) ?: bits
+                                            null
+                                        } else {
+                                            fragment.content?.onEmote?.id?.let { id ->
+                                                val start = chatMessage.codePointCount(0, chatMessage.length)
+                                                TwitchEmote(
+                                                    id = id,
+                                                    begin = start,
+                                                    end = start + text.codePointCount(0, text.length) - 1,
+                                                )
+                                            }
+                                        }.also { chatMessage.append(text) }
+                                    }
+                                }
+                                val badges = message.senderBadges?.mapNotNull {
+                                    val setId = it.setID
+                                    val version = it.version
+                                    if (!setId.isNullOrBlank() && !version.isNullOrBlank()) {
+                                        Badge(setId, version)
+                                    } else null
+                                }
+                                val msg = ChatMessage(
+                                    type = ChatMessage.USER_MESSAGE,
+                                    id = message.id,
+                                    userId = message.sender?.id,
+                                    userLogin = message.sender?.login,
+                                    userName = message.sender?.displayName,
+                                    message = chatMessage.toString(),
+                                    color = message.senderChatColor,
+                                    emotes = emotes,
+                                    badges = badges,
+                                    bits = totalBits,
+                                    reply = message.threadParentMessage?.id?.let {
+                                        Reply(
+                                            threadParentId = it,
+                                            userLogin = message.parentMessage?.sender?.login,
+                                            userName = message.parentMessage?.sender?.displayName,
+                                            message = message.parentMessage?.content?.text,
+                                        )
+                                    },
+                                    timestamp = message.sentAt?.toString()?.let {
+                                        Instant.parseOrNull(it)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }
+                                    },
+                                )
+                                appendFiltered(msg)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // Fall back cleanly to recentMessagesUrl if Twitch GQL fails
+                    }
+                }
+
+                if (!loadedFromGql && !recentMessagesUrl.isNullOrBlank()) {
+                    playerRepository.loadRecentMessages(
+                        networkLibrary,
+                        recentMessagesUrl,
+                        channelLogin,
+                        applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString(),
+                    ).messages.forEach { message ->
                         val ircMessage = ChatUtils.parseIRCMessage(message)
                         when (ircMessage.command) {
                             "PRIVMSG" -> ChatUtils.parseChatMessage(ircMessage)
@@ -1169,83 +1282,68 @@ class ChatViewModel(
                             }
                             "NOTICE" -> ChatUtils.parseNotice(ircMessage)
                             else -> null
-                        }?.let { msg ->
-                            recordSeenChatter(msg, channelLogin, myId, myLogin)
-                            if (!com.github.andreyasadchy.xtra.util.chat.ChatBlocklist.shouldFilter(applicationContext, msg, channelLogin, myId, myLogin)) {
-                                if (msg.reply?.message != null && showReplies()) {
-                                    val replyLine = ChatMessage(
-                                        type = ChatMessage.REPLY_MESSAGE,
-                                        reply = msg.reply,
-                                        replyParent = msg,
-                                        timestamp = msg.timestamp,
-                                    )
-                                    if (!com.github.andreyasadchy.xtra.util.chat.ChatBlocklist.shouldFilter(applicationContext, replyLine, channelLogin, myId, myLogin)) {
-                                        list.add(replyLine)
-                                    }
-                                }
-                                list.add(msg)
-                            }
+                        }?.let { msg -> appendFiltered(msg) }
+                    }
+                }
+
+                if (list.isNotEmpty()) {
+                    if (forceAutoDelay?.invoke() == true) {
+                        var waitedSteps = 0
+                        while (waitedSteps < 60 && forceAutoDelay?.invoke() == true &&
+                            runCatching { programTime?.invoke() }.getOrNull() == null
+                        ) {
+                            delay(100L)
+                            waitedSteps++
                         }
                     }
-                    if (list.isNotEmpty()) {
-                        if (forceAutoDelay?.invoke() == true) {
-                            var waitedSteps = 0
-                            while (waitedSteps < 60 && forceAutoDelay?.invoke() == true &&
-                                runCatching { programTime?.invoke() }.getOrNull() == null
-                            ) {
-                                delay(100L)
-                                waitedSteps++
-                            }
-                        }
-                        if (forceAutoDelay?.invoke() == true) {
-                            val nowMs = com.github.andreyasadchy.xtra.util.TwitchClock.nowMs()
-                            val cutoffMs = runCatching { programTime?.invoke() }.getOrNull()?.plus(chatterBaselineLatencyMs)
-                                ?: (nowMs - com.github.andreyasadchy.xtra.ui.tv.TvExperimentalAdblock.TARGET_OFFSET_MS + chatterBaselineLatencyMs)
-                            val pastItems = list.filter { (it.timestamp ?: Long.MIN_VALUE) <= cutoffMs }
-                            val futureItems = list.filter { (it.timestamp ?: Long.MIN_VALUE) > cutoffMs }
-                            if (pastItems.isNotEmpty()) {
-                                synchronized(chatMessages) {
-                                    val existingIds = chatMessages.mapNotNullTo(HashSet()) { it.id }
-                                    val dedupedPast = pastItems.filter {
-                                        val checkId = if (it.type == ChatMessage.REPLY_MESSAGE) it.replyParent?.id else it.id
-                                        checkId == null || checkId !in existingIds
-                                    }
-                                    val left = messageLimit - chatMessages.size
-                                    if (left > 0 && dedupedPast.isNotEmpty()) {
-                                        val items = dedupedPast.takeLast(left)
-                                        chatMessages.addAll(0, items)
-                                        Pair(items, chatMessages.lastIndex)
-                                    } else null
-                                }?.let { addMessages.emit(it) }
-                            }
-                            if (futureItems.isNotEmpty()) {
-                                synchronized(delayedMessages) {
-                                    val existingIds = delayedMessages.mapNotNullTo(HashSet()) { (m, _) -> m.id }
-                                    for (i in futureItems.lastIndex downTo 0) {
-                                        val item = futureItems[i]
-                                        val checkId = if (item.type == ChatMessage.REPLY_MESSAGE) item.replyParent?.id else item.id
-                                        if (checkId == null || checkId !in existingIds) {
-                                            val syntheticArrival = item.timestamp?.coerceAtMost(nowMs) ?: nowMs
-                                            delayedMessages.addFirst(item to syntheticArrival)
-                                        }
-                                    }
-                                }
-                                startDelayLoop()
-                            }
-                        } else {
+                    if (forceAutoDelay?.invoke() == true) {
+                        val nowMs = com.github.andreyasadchy.xtra.util.TwitchClock.nowMs()
+                        val cutoffMs = runCatching { programTime?.invoke() }.getOrNull()?.plus(chatterBaselineLatencyMs)
+                            ?: (nowMs - com.github.andreyasadchy.xtra.ui.tv.TvExperimentalAdblock.TARGET_OFFSET_MS + chatterBaselineLatencyMs)
+                        val pastItems = list.filter { (it.timestamp ?: Long.MIN_VALUE) <= cutoffMs }
+                        val futureItems = list.filter { (it.timestamp ?: Long.MIN_VALUE) > cutoffMs }
+                        if (pastItems.isNotEmpty()) {
                             synchronized(chatMessages) {
+                                val existingIds = chatMessages.mapNotNullTo(HashSet()) { it.id }
+                                val dedupedPast = pastItems.filter {
+                                    val checkId = if (it.type == ChatMessage.REPLY_MESSAGE) it.replyParent?.id else it.id
+                                    checkId == null || checkId !in existingIds
+                                }
                                 val left = messageLimit - chatMessages.size
-                                if (left > 0) {
-                                    val items = list.takeLast(left)
+                                if (left > 0 && dedupedPast.isNotEmpty()) {
+                                    val items = dedupedPast.takeLast(left)
                                     chatMessages.addAll(0, items)
                                     Pair(items, chatMessages.lastIndex)
                                 } else null
                             }?.let { addMessages.emit(it) }
                         }
+                        if (futureItems.isNotEmpty()) {
+                            synchronized(delayedMessages) {
+                                val existingIds = delayedMessages.mapNotNullTo(HashSet()) { (m, _) -> m.id }
+                                for (i in futureItems.lastIndex downTo 0) {
+                                    val item = futureItems[i]
+                                    val checkId = if (item.type == ChatMessage.REPLY_MESSAGE) item.replyParent?.id else item.id
+                                    if (checkId == null || checkId !in existingIds) {
+                                        val syntheticArrival = item.timestamp?.coerceAtMost(nowMs) ?: nowMs
+                                        delayedMessages.addFirst(item to syntheticArrival)
+                                    }
+                                }
+                            }
+                            startDelayLoop()
+                        }
+                    } else {
+                        synchronized(chatMessages) {
+                            val left = messageLimit - chatMessages.size
+                            if (left > 0) {
+                                val items = list.takeLast(left)
+                                chatMessages.addAll(0, items)
+                                Pair(items, chatMessages.lastIndex)
+                            } else null
+                        }?.let { addMessages.emit(it) }
                     }
-                } catch (e: Exception) {
-
                 }
+            } catch (e: Exception) {
+
             }
         }
     }
