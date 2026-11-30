@@ -254,10 +254,17 @@ object TwitchApiHelper {
      * RELEVANCE order when the request has a device id (without one it gives the order of the viewers). The id stays the
      * same for the app, like the device of the website.
      */
+    /**
+     * Authenticated GQL headers using the Android app token when available, falling back to the web token
+     * (standard mobile / web-page login) so Points, Drops, Clips, and Polls work with either login method.
+     */
+    fun getGQLAccountHeaders(context: Context): Map<String, String> {
+        val gql = getGQLHeaders(context, true)
+        return if (!gql[C.HEADER_TOKEN].isNullOrBlank()) gql else getGQLWebHeaders(context, true)
+    }
+
     fun getGQLRecommendationHeaders(context: Context): Map<String, String> {
-        val base = getGQLHeaders(context, true).let { gql ->
-            if (!gql[C.HEADER_TOKEN].isNullOrBlank()) gql else getGQLWebHeaders(context, true)
-        }
+        val base = getGQLAccountHeaders(context)
         val headers = base.toMutableMap()
         if (headers.keys.none { it.equals("X-Device-Id", true) }) {
             val prefs = context.tokenPrefs()

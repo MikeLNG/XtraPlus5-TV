@@ -1561,4 +1561,5 @@
     <string name="tv_remote_action_chat_qr">Chat sul telefono (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat in pausa · ▲▼ Scorri · OK Recenti · Indietro Esci</string>
     <string name="tv_chat_scroll_hint_live">Chat in diretta · ▲▼ Scorri · Indietro Esci</string>
+    <string name="use_gql_recent_messages">Carica messaggi recenti da Twitch quando sei connesso</string>
 </resources>

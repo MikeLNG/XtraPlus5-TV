@@ -1581,4 +1581,5 @@
     <string name="tv_remote_action_chat_qr">Phone chat (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat paused · ▲▼ Scroll · OK Latest · Back Exit</string>
     <string name="tv_chat_scroll_hint_live">Live chat · ▲▼ Scroll · Back Exit</string>
+    <string name="use_gql_recent_messages">Load recent messages from Twitch when logged in</string>
 </resources>

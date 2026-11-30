@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         /** Opening the other streams or switching loads it again when it is older than this. */
         private const val QUEUE_FRESH_MS = 30_000L
         /** Settle delay before auto-switching sections when stepping through the TV side menu without OK. */
-        private const val TV_MENU_HOVER_SETTLE_MS = 130L
+        private const val TV_MENU_HOVER_SETTLE_MS = 350L
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -2242,6 +2242,11 @@ class MainActivity : AppCompatActivity() {
         tvMenuState.selected = extra ?: R.id.followPagerFragment
     }
 
+    /** Opens the Followed Videos screen from TV Home ("See all"), even when the side-menu shortcut is disabled. */
+    fun openTvFollowedVideos() {
+        openFollowedTab("2", R.id.tvNavFollowedVideos, fromAutoHover = false)
+    }
+
     /** TV side menu: a tab of the followed channels (videos, channels, categories), switched in place when already open. */
     private fun openFollowedTab(key: String, entry: Int, fromAutoHover: Boolean = tvMenuAutoHovering) {
         val loggedInWithCode = !TwitchApiHelper.getGQLHeaders(this, true)[C.HEADER_TOKEN].isNullOrBlank()
@@ -2252,15 +2257,18 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
-        tvMenuExtraSelected = entry
-        tvMenuState.selected = entry
+        val menuEntry = entry.takeIf { id -> tvMenuState.items.any { it.id == id } }
+        tvMenuExtraSelected = menuEntry
+        tvMenuState.selected = menuEntry
+            ?: R.id.followPagerFragment.takeIf { id -> tvMenuState.items.any { it.id == id } }
+            ?: binding.navBar.selectedItemId
         val current = currentVisibleNavFragment()
         if (current is com.github.andreyasadchy.xtra.ui.following.FollowPagerFragment && current.selectMenuTab(key)) {
             return
         }
         com.github.andreyasadchy.xtra.ui.following.FollowPagerFragment.clearStandalone = false
         com.github.andreyasadchy.xtra.ui.following.FollowPagerFragment.requestedTab = key
-        openTvSectionRoot(R.id.followPagerFragment)
+        openTvSectionRoot(R.id.followPagerFragment, keepRequestedTab = true)
     }
 
     /**
@@ -2268,9 +2276,9 @@ class MainActivity : AppCompatActivity() {
      * popping any transient sub-screens (category, channel) and keeping the back stack flat (`previousBackStackEntry == null`)
      * so Back on any root section cleanly opens the side menu.
      */
-    private fun openTvSectionRoot(id: Int): Boolean {
+    private fun openTvSectionRoot(id: Int, keepRequestedTab: Boolean = false): Boolean {
         return try {
-            if (id == R.id.followPagerFragment && tvMenuExtraSelected == null) {
+            if (id == R.id.followPagerFragment && tvMenuExtraSelected == null && !keepRequestedTab) {
                 com.github.andreyasadchy.xtra.ui.following.FollowPagerFragment.clearStandalone = true
                 com.github.andreyasadchy.xtra.ui.following.FollowPagerFragment.requestedTab = null
                 val current = currentVisibleNavFragment()
@@ -2488,6 +2496,7 @@ class MainActivity : AppCompatActivity() {
         tvMenuState.collapsed = false
         if (!isTvMenuShown) {
             isTvMenuShown = true
+            com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.stopAll()
             updateTvMenuBackCallback()
             menu.animate().cancel()
             menu.visibility = View.VISIBLE
@@ -3911,6 +3920,18 @@ class MainActivity : AppCompatActivity() {
                     positionMs = 0L,
                     force = true,
                 )
+            }
+        }
+        if (isTv && prefs.getString(C.PLAYER, C.EXOPLAYER) != C.MEDIA_PLAYER) {
+            val vodThumb = video.thumbnail?.takeIf { it.isNotBlank() && !it.contains("404_processing") }
+            val vodFallback = video.channelImage?.takeIf { it.isNotBlank() }
+            if (vodThumb != null || vodFallback != null) {
+                com.github.andreyasadchy.xtra.ui.player.PlayerFragment.pendingLoadingPicture =
+                    com.github.andreyasadchy.xtra.ui.player.PlayerFragment.Companion.LoadingPicture(
+                        channelLogin = null,
+                        thumbnail = vodThumb,
+                        fallback = vodFallback,
+                    )
             }
         }
         val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {

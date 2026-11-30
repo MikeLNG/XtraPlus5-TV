@@ -2718,8 +2718,12 @@ class ExoPlayerService : BasePlaybackService() {
                     currentId = Regex("(?<![A-Z-])ID=\"([^\"]+)\"").find(tag)?.groupValues?.get(1) ?: tag
                     currentStart = start
                     currentDuration = Regex("(?<![A-Z-])DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                        ?: Regex("PLANNED-DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                        ?: currentDuration
                     currentPosition = Regex("X-TV-TWITCH-AD-POD-POSITION=\"?(\\d+)").find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: currentPosition
                     currentLength = Regex("X-TV-TWITCH-AD-POD-LENGTH=\"?(\\d+)").find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: currentLength
                 }
             }
         }
@@ -2759,8 +2763,15 @@ class ExoPlayerService : BasePlaybackService() {
         resetAdPod()
     }
 
-    /** What the badge of the ad blocker shows: two lines and the bar (0 to 1, null: no bar). */
-    class AdblockInfo(val title: String, val source: String?, val progress: Float?)
+    /** What the badge of the ad blocker shows: label, source, progress (0..1), countdown, and ad pod segment indices. */
+    class AdblockInfo(
+        val title: String,
+        val source: String?,
+        val progress: Float?,
+        val remainingSeconds: Long? = null,
+        val adPosition: Int = 0,
+        val adCount: Int = 0,
+    )
 
     /** Kind of the ad being blocked, "preroll" or "midroll", for the badge of the ad blocker. */
     private var adRollType: String? = null
@@ -3525,7 +3536,7 @@ class ExoPlayerService : BasePlaybackService() {
                     val base = swap.playerType ?: "backup"
                     val height = secondaryPlayer?.videoFormat?.height?.takeIf { it > 0 }
                         ?: if (swap.playerType == "autoplay" && quality?.name != VideoQuality.AUDIO_ONLY_QUALITY) 360 else null
-                    if (height != null) "$base (${height}p)" else base
+                    if (height != null) "$base · ${height}p" else base
                 }
             } ?: "backup"
             proxyMediaPlaylist -> "proxy"
@@ -3536,12 +3547,39 @@ class ExoPlayerService : BasePlaybackService() {
             backLiveFrom = 0L
             backLiveProgress = 0f
             if (shadowAdActive && !experimentalVodActive) {
-                val rollTitle = when (com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeRollType(channelLogin)) {
+                val shadowInfo = com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeAdInfo(channelLogin)
+                val rollType = shadowInfo?.rollType ?: com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.activeRollType(channelLogin)
+                val rollTitle = when (rollType) {
                     "preroll" -> R.string.tv_adblock_ad_preroll
                     "midroll" -> R.string.tv_adblock_ad_midroll
                     else -> R.string.tv_adblock_ad
                 }
-                return AdblockInfo(getString(rollTitle), null, null)
+                val startMs = shadowInfo?.startWallMs
+                val endMs = shadowInfo?.endWallMs
+                val position = shadowInfo?.position ?: 0
+                val length = shadowInfo?.length ?: 0
+                val ended = endMs != null && now >= endMs
+                val effectivePosition = if (position > 0 && length > 0) {
+                    if (ended) minOf(position + 1, length) else position
+                } else 0
+                val remainingSec = if (startMs != null && endMs != null && !ended) {
+                    maxOf(1L, (endMs - now + 999) / 1000)
+                } else null
+                val progress = when {
+                    startMs != null && endMs != null && endMs > startMs && !ended ->
+                        ((now - startMs).toFloat() / (endMs - startMs)).coerceIn(0f, 1f)
+                    ended && position > 0 && length > 0 -> if (position >= length) 1f else 0f
+                    else -> null
+                }
+                val shadowSource = shadowInfo?.sourceLabel ?: player?.videoFormat?.height?.takeIf { it > 0 }?.let { "Swap+ · ${it}p" }
+                return AdblockInfo(
+                    title = getString(rollTitle),
+                    source = shadowSource,
+                    progress = progress,
+                    remainingSeconds = remainingSec,
+                    adPosition = effectivePosition,
+                    adCount = length,
+                )
             }
             if (experimentalNoticeTitleRes != 0) {
                 if (!streamPictureShown && player?.playbackState != Player.STATE_READY) {
@@ -3601,20 +3639,91 @@ class ExoPlayerService : BasePlaybackService() {
             // no stream without the ad: the picture waits for the end of the ad
             return AdblockInfo(ad + " · " + getString(R.string.tv_adblock_on_hold), fallbackLabel, null)
         }
-        val title = StringBuilder(ad)
-        if (position > 0 && length > 0) {
-            // between two ads the next one is not marked yet: its number already
-            title.append(' ').append(if (ended) minOf(position + 1, length) else position).append('/').append(length)
-        }
+        val effectivePosition = if (position > 0 && length > 0) {
+            if (ended) minOf(position + 1, length) else position
+        } else 0
+        val remainingSec = if (times != null && !ended) {
+            maxOf(1L, (times.end - now + 999) / 1000)
+        } else null
         val progress = when {
-            times != null && !ended -> {
-                title.append(" · ").append(maxOf(1L, (times.end - now + 999) / 1000)).append(" s")
-                ((now - times.start).toFloat() / (times.end - times.start)).coerceIn(0f, 1f)
-            }
+            times != null && !ended -> ((now - times.start).toFloat() / (times.end - times.start)).coerceIn(0f, 1f)
             ended && position > 0 && length > 0 -> if (position >= length) 1f else 0f
             else -> null
         }
-        return AdblockInfo(title.toString(), displaySource, progress)
+        return AdblockInfo(
+            title = ad,
+            source = displaySource,
+            progress = progress,
+            remainingSeconds = remainingSec,
+            adPosition = effectivePosition,
+            adCount = length,
+        )
+    }
+
+    /** Returns `(player/source, proxy)` summary lines for Stats for Nerds (TV & Mobile). */
+    fun getSourceAndProxyStats(): Pair<String, String> {
+        return when (type) {
+            VIDEO -> "VOD" to "None (direct)"
+            CLIP -> "Clip" to "None (direct)"
+            STREAM -> {
+                val prefs = prefs()
+                val configured = prefs.getString(C.TOKEN_PLAYER_TYPE, "site")
+                val swapPlusOn = TvExperimentalAdblock.isSwapPlusEnabled(this) && !useCustomProxy && !useStreamProxy
+                val mainType = when {
+                    swapPlusEmbedFallbackToSite -> "site"
+                    swapPlusOn && (configured.isNullOrBlank() || configured == "site") -> "embed"
+                    !swapPlusOn && TvExperimentalAdblock.isSwapAdblockEnabled(this) && !useCustomProxy && !useStreamProxy &&
+                        (configured.isNullOrBlank() || configured == "site") -> "popout"
+                    else -> configured?.takeIf { it.isNotBlank() } ?: "site"
+                }
+                val activeSwap = if (videoSwapActive && !hidden) videoSwapList?.getOrNull(currentVideoSwapItem) else null
+                val activeSwapProxyHost = activeSwap?.let { adProxyHost(it) }
+                val playerLabel = when {
+                    experimentalVodActive -> "DVR (live)"
+                    activeSwap != null -> if (activeSwapProxyHost != null) {
+                        "Swap (ad proxy)"
+                    } else {
+                        "Swap (${activeSwap.playerType ?: "backup"})"
+                    }
+                    proxyMediaPlaylist -> "Proxy (secondary)"
+                    shadowAdActive -> {
+                        val shadowSrc = com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock
+                            .activeAdInfo(channelLogin)?.sourceLabel?.substringBefore(" · ")?.trim()
+                            ?.takeIf { it.isNotEmpty() } ?: "shadow"
+                        "Swap+ ($shadowSrc)"
+                    }
+                    useCustomProxy -> "Custom proxy"
+                    else -> "Main ($mainType)"
+                }
+                val activeStreamProxy = if (useStreamProxy || proxyMediaPlaylist) {
+                    streamProxyList?.getOrNull(currentStreamProxy)
+                } else null
+                val proxyLabel = when {
+                    useCustomProxy -> {
+                        val host = customProxyList?.getOrNull(currentCustomProxy)?.let { customProxyHost(it) }
+                            ?: playlistUrl?.toUri()?.host?.removePrefix("www.")
+                        if (!host.isNullOrBlank()) "Custom (${TvProxyStatus.displayName(host)})" else "Custom proxy"
+                    }
+                    activeSwapProxyHost != null -> "Ad-only (${TvProxyStatus.displayName(activeSwapProxyHost)})"
+                    proxyMediaPlaylist -> {
+                        val host = activeStreamProxy?.host
+                        if (!host.isNullOrBlank()) "$host (playlist)" else "Stream proxy (playlist)"
+                    }
+                    useStreamProxy && activeStreamProxy != null -> {
+                        val scopes = buildList {
+                            if (activeStreamProxy.proxyPlaybackAccessToken) add("token")
+                            if (activeStreamProxy.proxyMultivariantPlaylist) add("m3u8")
+                            if (activeStreamProxy.proxyMediaPlaylist && mainPlayerProxiesMediaPlaylist) add("playlist")
+                        }
+                        val host = activeStreamProxy.host?.takeIf { it.isNotBlank() } ?: "stream proxy"
+                        if (scopes.isNotEmpty()) "$host (${scopes.joinToString(", ")})" else host
+                    }
+                    else -> "None (direct)"
+                }
+                playerLabel to proxyLabel
+            }
+            else -> "-" to "None (direct)"
+        }
     }
 
     /** Keeps the quality of the backup player in line with the quality chosen for the main one. */
@@ -4582,7 +4691,12 @@ class ExoPlayerService : BasePlaybackService() {
      * Resilient background live-stream recovery: retries fetching a fresh Twitch access token with exponential backoff
      * when a brief Wi-Fi/CDN blip interrupts playback, stopping cleanly if Twitch confirms the streamer went offline.
      */
-    private fun scheduleLiveRecovery(generation: Int, login: String?, initialDelayMs: Long? = null) {
+    private fun scheduleLiveRecovery(
+        generation: Int,
+        login: String?,
+        initialDelayMs: Long? = null,
+        checkOfflineImmediately: Boolean = false,
+    ) {
         if (login.isNullOrBlank() || type != STREAM || intentionalStopOrPause || streamEnded ||
             waitingIntegrity || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
         ) {
@@ -4617,7 +4731,7 @@ class ExoPlayerService : BasePlaybackService() {
             if (visiblePlayer?.isPlaying == true) {
                 return@launch
             }
-            if (attempt >= 1 && isNetworkValidated()) {
+            if ((attempt >= 1 || checkOfflineImmediately) && isNetworkValidated()) {
                 val stillLive = runCatching {
                     val user = xtraModule.graphQLRepository.loadQueryUsersStream(
                         networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
@@ -4630,6 +4744,7 @@ class ExoPlayerService : BasePlaybackService() {
                 if (!stillLive) {
                     if (generation == streamGeneration && channelLogin == login && !streamEnded) {
                         streamEnded = true
+                        player?.stop()
                         serviceListener?.toast(R.string.stream_ended, Toast.LENGTH_LONG)
                     }
                     return@launch
@@ -4648,8 +4763,8 @@ class ExoPlayerService : BasePlaybackService() {
     /**
      * Lightweight defensive watchdog for long-running live streams: completely inert while playback advances normally,
      * during intentional pause/stop, ad blocking, or genuine stream end; after ~5s of silent STATE_IDLE / unintended
-     * pause / frozen position (or 15s of zero-progress buffering), performs a soft kick to the live edge first (just
-     * like pressing Play on the remote) and escalates to a full token reload only if needed.
+     * pause / frozen position (or 8s of initial zero-frame buffering / 15s of mid-stream zero-progress buffering),
+     * checks offline status / recovers automatically.
      */
     private fun startLiveWatchdog() {
         lifecycleScope.launch {
@@ -4657,6 +4772,7 @@ class ExoPlayerService : BasePlaybackService() {
             var idleOrPausedSec = 0
             var frozenReadySec = 0
             var stuckBufferingSec = 0
+            var initialBufferingSec = 0
             var healthyPlaySec = 0
             var lastPos = androidx.media3.common.C.TIME_UNSET
             var lastBuffered = androidx.media3.common.C.TIME_UNSET
@@ -4666,6 +4782,7 @@ class ExoPlayerService : BasePlaybackService() {
                 idleOrPausedSec = 0
                 frozenReadySec = 0
                 stuckBufferingSec = 0
+                initialBufferingSec = 0
                 healthyPlaySec = 0
                 lastPos = androidx.media3.common.C.TIME_UNSET
                 lastBuffered = androidx.media3.common.C.TIME_UNSET
@@ -4709,6 +4826,7 @@ class ExoPlayerService : BasePlaybackService() {
                 if (!p.playWhenReady) {
                     frozenReadySec = 0
                     stuckBufferingSec = 0
+                    initialBufferingSec = 0
                     healthyPlaySec = 0
                     idleOrPausedSec++
                     if (idleOrPausedSec >= 5) {
@@ -4744,6 +4862,7 @@ class ExoPlayerService : BasePlaybackService() {
                     Player.STATE_IDLE -> {
                         frozenReadySec = 0
                         stuckBufferingSec = 0
+                        initialBufferingSec = 0
                         healthyPlaySec = 0
                         idleOrPausedSec++
                         if (idleOrPausedSec >= 5) {
@@ -4760,6 +4879,7 @@ class ExoPlayerService : BasePlaybackService() {
                     Player.STATE_READY -> {
                         idleOrPausedSec = 0
                         stuckBufferingSec = 0
+                        initialBufferingSec = 0
                         val pos = p.currentPosition
                         if (p.isPlaying && pos != lastPos) {
                             frozenReadySec = 0
@@ -4791,6 +4911,24 @@ class ExoPlayerService : BasePlaybackService() {
                         healthyPlaySec = 0
                         val pos = p.currentPosition
                         val buf = p.bufferedPosition
+                        val awaitingFirstOutput = !streamPictureShown &&
+                            (quality?.name != VideoQuality.AUDIO_ONLY_QUALITY || pos <= 0L)
+                        if (awaitingFirstOutput) {
+                            initialBufferingSec++
+                            if (initialBufferingSec >= INITIAL_BUFFERING_OFFLINE_CHECK_SEC) {
+                                initialBufferingSec = 0
+                                stuckBufferingSec = 0
+                                softKickUsed = false
+                                scheduleLiveRecovery(
+                                    streamGeneration,
+                                    channelLogin,
+                                    initialDelayMs = 250L,
+                                    checkOfflineImmediately = true,
+                                )
+                            }
+                        } else {
+                            initialBufferingSec = 0
+                        }
                         if (pos == lastPos && buf == lastBuffered) {
                             stuckBufferingSec++
                             if (stuckBufferingSec >= 15) {
@@ -5136,6 +5274,8 @@ class ExoPlayerService : BasePlaybackService() {
 
     /** What the notification sent last showed: it is only sent again when something of it changed (not at every playlist). */
     private var lastNotificationKey: String? = null
+    private var lastNotificationSentAt = 0L
+    private var pendingNotificationJob: Job? = null
 
     private fun sendNotification(bitmap: Bitmap?) {
         (secondaryPlayer ?: player)?.let { player ->
@@ -5149,6 +5289,22 @@ class ExoPlayerService : BasePlaybackService() {
             if (key == lastNotificationKey) {
                 return
             }
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsed = now - lastNotificationSentAt
+            if (lastNotificationSentAt != 0L && elapsed < NOTIFICATION_MIN_INTERVAL_MS) {
+                pendingNotificationJob?.cancel()
+                pendingNotificationJob = lifecycleScope.launch {
+                    delay(NOTIFICATION_MIN_INTERVAL_MS - elapsed)
+                    pendingNotificationJob = null
+                    if (created && started) {
+                        sendNotification(resolveArtworkBitmap())
+                    }
+                }
+                return
+            }
+            pendingNotificationJob?.cancel()
+            pendingNotificationJob = null
+            lastNotificationSentAt = now
             lastNotificationKey = key
             val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(this, getString(R.string.notification_playback_channel_id))
@@ -5537,6 +5693,9 @@ class ExoPlayerService : BasePlaybackService() {
         lastPlaybackStateKey = null
         lastMetadataKey = null
         lastNotificationKey = null
+        lastNotificationSentAt = 0L
+        pendingNotificationJob?.cancel()
+        pendingNotificationJob = null
         savePositionTimer?.cancel()
         savePositionTimer = null
         vodSeekSaveHandler.removeCallbacks(vodSeekSaveRunnable)
@@ -5739,6 +5898,8 @@ class ExoPlayerService : BasePlaybackService() {
         const val MEDIA_PLAYLIST_REGEX = "^(?:[a-z0-9.-]+\\.playlist\\.(?:live-video|ttvnw)\\.net|video-weaver\\.[a-z0-9-]+\\.hls\\.(?:live-video|ttvnw)\\.net)$"
 
         private const val NOTIFICATION_ID = 1001
+        private const val NOTIFICATION_MIN_INTERVAL_MS = 300L
+        private const val INITIAL_BUFFERING_OFFLINE_CHECK_SEC = 8
         private const val GROUP_KEY = "com.github.andreyasadchy.xtra.PLAYBACK_NOTIFICATIONS"
 
         private const val REQUEST_CODE_RESUME = 0

@@ -1561,4 +1561,5 @@
     <string name="tv_remote_action_chat_qr">Handy-Chat (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat pausiert · ▲▼ Scrollen · OK Neueste · Zurück Beenden</string>
     <string name="tv_chat_scroll_hint_live">Live-Chat · ▲▼ Scrollen · Zurück Beenden</string>
+    <string name="use_gql_recent_messages">Letzte Nachrichten direkt von Twitch laden (wenn angemeldet)</string>
 </resources>

@@ -554,6 +554,10 @@ class ExoPlayerFragment : PlayerFragment() {
         }
         lines.add("Speed      ${player.playbackParameters.speed}x")
         lines.add("Volume     ${(player.volume * 100).toInt()}%")
+        playbackService?.getSourceAndProxyStats()?.let { (playerInfo, proxyInfo) ->
+            lines.add("Player     $playerInfo")
+            lines.add("Proxy      $proxyInfo")
+        }
         return lines.joinToString("\n")
     }
 

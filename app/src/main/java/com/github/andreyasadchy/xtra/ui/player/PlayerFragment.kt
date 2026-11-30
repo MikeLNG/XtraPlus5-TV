@@ -6277,7 +6277,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(hudFocusListener)
         // loading circle in the color of accent
         if (com.github.andreyasadchy.xtra.ui.tv.TvAccent.current != null) {
-            (binding.bufferingIndicator as? android.widget.ProgressBar)?.indeterminateTintList = com.github.andreyasadchy.xtra.ui.tv.TvAccent.colorList
+            val indicator = binding.bufferingIndicator
+            if (indicator is com.google.android.material.progressindicator.BaseProgressIndicator<*>) {
+                indicator.setIndicatorColor(com.github.andreyasadchy.xtra.ui.tv.TvAccent.color)
+            } else {
+                (indicator as? android.widget.ProgressBar)?.indeterminateTintList = com.github.andreyasadchy.xtra.ui.tv.TvAccent.colorList
+            }
         }
         // the dimming of the streams, as it is now and when it changes
         com.github.andreyasadchy.xtra.ui.tv.TvDim.removeListener(tvDimListener)
@@ -7066,7 +7071,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     private var tvTopRightStack: LinearLayout? = null
-    private var tvAdblockView: TextView? = null
+    private var tvAdblockView: AdblockBadge? = null
     private var tvPredictionView: TextView? = null
     private var tvPredictionCurrent: com.github.andreyasadchy.xtra.model.chat.Prediction? = null
     private var tvPredictionSeconds: Int? = null
@@ -7842,31 +7847,222 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
-    /** The box of the ad blocker, with a thin bar at its bottom: how far the ad break is (estimated), when it is known. */
-    private class AdblockBadge(context: android.content.Context) : TextView(context) {
-        private var progress: Float? = null
+    /**
+     * Compact frosted ad-blocker badge with a segmented progress bar at the bottom (1 segment per ad in the pod,
+     * or a single continuous bar for a single ad / "Back to live…").
+     * - TV (Style A): shield + roll title on left, countdown on right, subtle player/resolution line under it.
+     * - Mobile (Style B1): ultra-compact micro-capsule with shield + countdown (or short status) + segmented bar.
+     */
+    private class AdblockBadge(
+        context: android.content.Context,
+        private val tvMode: Boolean,
+    ) : LinearLayout(context) {
         private val density = context.resources.displayMetrics.density
-        private val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
-        private val bar = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private var progress: Float? = null
+        private var adPosition: Int = 0
+        private var adCount: Int = 0
+        private var accentColor: Int = com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
 
-        fun setProgress(value: Float?) {
-            if (value != progress) {
-                progress = value
+        private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x9E0D0F16.toInt()
+            style = android.graphics.Paint.Style.FILL
+        }
+        private val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x26FFFFFF
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = 1f * density
+        }
+        private val trackPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x33FFFFFF
+        }
+        private val barPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val rect = android.graphics.RectF()
+
+        private val shieldView: ImageView
+        private val titleView: TextView
+        private val timerView: TextView
+        private val sourceView: TextView
+
+        init {
+            orientation = VERTICAL
+            setWillNotDraw(false)
+            minimumWidth = ((if (tvMode) 138 else 68) * density).toInt()
+
+            val topRow = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val iconSize = ((if (tvMode) 13 else 11) * density).toInt()
+            shieldView = ImageView(context).apply {
+                setImageResource(R.drawable.tv_ic_shield)
+                layoutParams = LayoutParams(iconSize, iconSize).apply {
+                    marginEnd = ((if (tvMode) 6 else 5) * density).toInt()
+                }
+            }
+            titleView = TextView(context).apply {
+                setTextColor(android.graphics.Color.WHITE)
+                textSize = if (tvMode) 12f else 10.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                layoutParams = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            timerView = TextView(context).apply {
+                setTextColor(0xF5FFFFFF.toInt())
+                textSize = if (tvMode) 12f else 11f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                fontFeatureSettings = "tnum"
+                maxLines = 1
+                includeFontPadding = false
+                layoutParams = LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = ((if (tvMode) 10 else 4) * density).toInt()
+                }
+            }
+            topRow.addView(shieldView)
+            topRow.addView(titleView)
+            topRow.addView(timerView)
+            addView(topRow, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            sourceView = TextView(context).apply {
+                setTextColor(0xA6FFFFFF.toInt())
+                textSize = 10.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                visibility = View.GONE
+                layoutParams = LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (2.5f * density).toInt()
+                }
+            }
+            addView(sourceView)
+        }
+
+        fun bind(info: ExoPlayerService.AdblockInfo, accent: Int) {
+            if (accentColor != accent) {
+                accentColor = accent
+                shieldView.setColorFilter(accent)
+                invalidate()
+            } else if (shieldView.colorFilter == null) {
+                shieldView.setColorFilter(accent)
+            }
+
+            val hasBar = info.progress != null || info.adCount > 1
+            val padH = ((if (tvMode) 10 else 8) * density).toInt()
+            val padTop = ((if (tvMode) 6.5f else 5f) * density).toInt()
+            val padBottom = ((if (hasBar) (if (tvMode) 11f else 9f) else (if (tvMode) 6.5f else 5f)) * density).toInt()
+            if (paddingLeft != padH || paddingTop != padTop || paddingRight != padH || paddingBottom != padBottom) {
+                setPadding(padH, padTop, padH, padBottom)
+            }
+
+            val timerText = info.remainingSeconds?.let { "$it s" }
+            if (tvMode) {
+                titleView.visibility = View.VISIBLE
+                if (titleView.text?.toString() != info.title) {
+                    titleView.text = info.title
+                }
+                if (timerText != null) {
+                    timerView.visibility = View.VISIBLE
+                    if (timerView.text?.toString() != timerText) {
+                        timerView.text = timerText
+                    }
+                } else {
+                    timerView.visibility = View.GONE
+                }
+                val src = info.source?.takeIf { it.isNotBlank() }
+                if (src != null) {
+                    sourceView.visibility = View.VISIBLE
+                    if (sourceView.text?.toString() != src) {
+                        sourceView.text = src
+                    }
+                } else {
+                    sourceView.visibility = View.GONE
+                }
+            } else {
+                // Mobile B1: ultra-compact micro-capsule — shield + countdown (or short label when no countdown)
+                sourceView.visibility = View.GONE
+                if (timerText != null) {
+                    titleView.visibility = View.GONE
+                    timerView.visibility = View.VISIBLE
+                    timerView.gravity = Gravity.END
+                    (timerView.layoutParams as? LayoutParams)?.let { lp ->
+                        if (lp.width != 0 || lp.weight != 1f) {
+                            lp.width = 0
+                            lp.weight = 1f
+                            timerView.layoutParams = lp
+                        }
+                    }
+                    if (timerView.text?.toString() != timerText) {
+                        timerView.text = timerText
+                    }
+                } else {
+                    timerView.visibility = View.GONE
+                    titleView.visibility = View.VISIBLE
+                    if (titleView.text?.toString() != info.title) {
+                        titleView.text = info.title
+                    }
+                }
+            }
+
+            val barChanged = progress != info.progress || adPosition != info.adPosition || adCount != info.adCount
+            if (barChanged) {
+                progress = info.progress
+                adPosition = info.adPosition
+                adCount = info.adCount
                 invalidate()
             }
         }
 
         override fun onDraw(canvas: android.graphics.Canvas) {
+            val radius = (if (tvMode) 10f else 8f) * density
+            val inset = 0.5f * density
+            rect.set(inset, inset, width - inset, height - inset)
+            canvas.drawRoundRect(rect, radius, radius, bgPaint)
+            canvas.drawRoundRect(rect, radius, radius, borderPaint)
+
             super.onDraw(canvas)
-            val value = progress ?: return
+
+            val value = progress
+            val segments = adCount.coerceIn(0, 12)
+            if (value == null && segments <= 1) return
+
             val left = paddingLeft.toFloat()
             val right = (width - paddingRight).toFloat()
-            val bottom = height - 3 * density
-            val top = bottom - 2.5f * density
-            val radius = 1.25f * density
-            canvas.drawRoundRect(left, top, right, bottom, radius, radius, track)
-            bar.color = com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
-            canvas.drawRoundRect(left, top, left + (right - left) * value, bottom, radius, radius, bar)
+            val totalWidth = (right - left).coerceAtLeast(0f)
+            if (totalWidth <= 0f) return
+
+            val barHeight = 2.5f * density
+            val bottom = height - (if (tvMode) 4f else 3f) * density
+            val top = bottom - barHeight
+            val barRadius = barHeight / 2f
+            barPaint.color = accentColor
+
+            if (segments > 1) {
+                val gap = 3f * density
+                val segWidth = ((totalWidth - gap * (segments - 1)) / segments).coerceAtLeast(2f * density)
+                val currentPos = adPosition.coerceIn(1, segments)
+                val currentFill = (value ?: 0f).coerceIn(0f, 1f)
+                for (i in 1..segments) {
+                    val segLeft = left + (i - 1) * (segWidth + gap)
+                    val segRight = (segLeft + segWidth).coerceAtMost(right)
+                    canvas.drawRoundRect(segLeft, top, segRight, bottom, barRadius, barRadius, trackPaint)
+                    val fillFraction = when {
+                        i < currentPos -> 1f
+                        i == currentPos -> currentFill
+                        else -> 0f
+                    }
+                    if (fillFraction > 0f) {
+                        val fillRight = segLeft + (segRight - segLeft) * fillFraction
+                        canvas.drawRoundRect(segLeft, top, fillRight, bottom, barRadius, barRadius, barPaint)
+                    }
+                }
+            } else if (value != null) {
+                canvas.drawRoundRect(left, top, right, bottom, barRadius, barRadius, trackPaint)
+                val fill = value.coerceIn(0f, 1f)
+                if (fill > 0f) {
+                    canvas.drawRoundRect(left, top, left + totalWidth * fill, bottom, barRadius, barRadius, barPaint)
+                }
+            }
         }
     }
 
@@ -7874,8 +8070,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private val adblockBadgeRefresh = Runnable { if (_binding != null) updateAdblockBadge() }
 
     /**
-     * Small box at the top right while the ad blocker works, on two lines like the proxyivshook userscript: the shield,
-     * "Mid-roll ad 2/3 · 12 s", the source of the stream without the ad under it, smaller, and the bar of the ad.
+     * Compact floating badge at the top right while the ad blocker works (Swap, Swap+, or Proxy):
+     * TV Style A (compact mini-card with roll label, countdown, source/resolution, and segmented progress bar)
+     * and Mobile Style B1 (micro-capsule with shield, countdown, and segmented progress bar).
      */
     private fun updateAdblockBadge() {
         val prefs = requireContext().prefs()
@@ -7893,17 +8090,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             return
         }
         val info = getAdblockInfo()
-        val badge = tvAdblockView ?: if (info == null) return else AdblockBadge(requireContext()).apply {
-            setBackgroundResource(R.drawable.tv_chat_overlay_background)
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = if (isTv) 13f else 11f
+        val badge = tvAdblockView ?: if (info == null) return else AdblockBadge(requireContext(), isTv).apply {
             val density = resources.displayMetrics.density
-            if (isTv) {
-                // room under the text for the bar
-                setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
-            } else {
-                setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
-            }
             getTopRightStack().addView(this, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = ((if (isTv) 8 else 4) * density).toInt()
             })
@@ -7911,49 +8099,15 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
         badge.removeCallbacks(adblockBadgeRefresh)
         if (info != null) {
-            val density = resources.displayMetrics.density
-            if (!isTv) {
-                val padH = (8 * density).toInt()
-                val padV = (4 * density).toInt()
-                if (badge.paddingLeft != padH || badge.paddingBottom != padV) {
-                    badge.setPadding(padH, padV, padH, padV)
-                }
-                val accent = com.github.andreyasadchy.xtra.ui.mobile.MobileAccent.color(requireContext())
+            val accent = if (isTv) {
+                com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
+            } else {
+                com.github.andreyasadchy.xtra.ui.mobile.MobileAccent.color(requireContext())
                     ?: com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
-                val text = android.text.SpannableStringBuilder()
-                com.github.andreyasadchy.xtra.util.chat.TvChatNotices.appendIcon(requireContext(), text, R.drawable.tv_ic_shield, accent, badge.textSize * 1.05f)
-                val titleStart = text.length
-                text.append(getString(R.string.tv_adblock_ad))
-                text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), titleStart, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                if (badge.text?.toString() != text.toString()) {
-                    badge.text = text
-                }
-                (badge as? AdblockBadge)?.setProgress(null)
-                badge.visibility = View.VISIBLE
-                return
             }
-            val padBottom = ((if (info.progress != null) 10 else 6) * density).toInt()
-            if (badge.paddingBottom != padBottom) {
-                badge.setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), padBottom)
-            }
-            val text = android.text.SpannableStringBuilder()
-            com.github.andreyasadchy.xtra.util.chat.TvChatNotices.appendIcon(requireContext(), text, R.drawable.tv_ic_shield, com.github.andreyasadchy.xtra.ui.tv.TvAccent.color, badge.textSize * 1.1f)
-            val titleStart = text.length
-            text.append(info.title)
-            text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), titleStart, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (!info.source.isNullOrBlank()) {
-                text.append("\n")
-                val sourceStart = text.length
-                text.append(info.source)
-                text.setSpan(android.text.style.RelativeSizeSpan(0.85f), sourceStart, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                text.setSpan(android.text.style.ForegroundColorSpan(0xB3FFFFFF.toInt()), sourceStart, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-            if (badge.text?.toString() != text.toString()) {
-                badge.text = text
-            }
-            (badge as? AdblockBadge)?.setProgress(info.progress)
+            badge.bind(info, accent)
             badge.visibility = View.VISIBLE
-            if (info.progress != null) {
+            if (info.progress != null || info.remainingSeconds != null) {
                 badge.postDelayed(adblockBadgeRefresh, 250L)
             }
         } else {

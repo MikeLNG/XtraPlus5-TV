@@ -323,7 +323,10 @@ fun TvHomeScreen(
                 }
                 is TvHomeSection.Videos -> {
                     if (section.row.items.isNotEmpty()) {
-                        add(HomeRowInfo(listIndex, section.key, section.row.items.mapIndexed { i, v -> v.id ?: "video$i" }))
+                        val hasSeeAll = section.row.seeAllId != 0 || section.row.onSeeAll != null
+                        val keys = section.row.items.mapIndexed { i, v -> v.id ?: "video$i" } +
+                            if (hasSeeAll) listOf("seeAll") else emptyList()
+                        add(HomeRowInfo(listIndex, section.key, keys))
                     }
                 }
                 is TvHomeSection.Clips -> {
@@ -3146,6 +3149,16 @@ private fun VideoRow(
                             .onFocusChanged { if (it.hasFocus) actions.onPictureFocused(item) },
                         onSelected = { onCardSelected(index, itemKey) },
                     )
+                }
+                if (row.seeAllId != 0 || row.onSeeAll != null) {
+                    item(key = "seeAll") {
+                        val seeAllIndex = row.items.size
+                        val metaExtra = if (cardWidth < 230.dp) 58.dp else 66.dp
+                        SeeAllCard(width = 124.dp, height = cardWidth * (9f / 16f) + metaExtra, modifier = cardModifier(seeAllIndex, "seeAll")) {
+                            onCardSelected(seeAllIndex, "seeAll")
+                            row.onSeeAll?.invoke() ?: actions.seeAll(row.seeAllId)
+                        }
+                    }
                 }
             }
         }

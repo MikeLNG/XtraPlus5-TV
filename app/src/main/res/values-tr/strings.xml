@@ -1562,4 +1562,5 @@
     <string name="tv_remote_action_chat_qr">Telefonda sohbet (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Sohbet duraklatıldı · ▲▼ Kaydır · OK En son · Geri Çıkış</string>
     <string name="tv_chat_scroll_hint_live">Canlı sohbet · ▲▼ Kaydır · Geri Çıkış</string>
+    <string name="use_gql_recent_messages">Giriş yapıldığında son mesajları Twitch\'ten yükle</string>
 </resources>

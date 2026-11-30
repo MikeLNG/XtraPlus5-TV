@@ -1561,4 +1561,5 @@
     <string name="tv_remote_action_chat_qr">الدردشة على الهاتف (QR)</string>
     <string name="tv_chat_scroll_hint_paused">الدردشة متوقفة · ▲▼ تمرير · OK الأحدث · رجوع خروج</string>
     <string name="tv_chat_scroll_hint_live">دردشة مباشرة · ▲▼ تمرير · رجوع خروج</string>
+    <string name="use_gql_recent_messages">تحميل الرسائل الأخيرة من Twitch عند تسجيل الدخول</string>
 </resources>

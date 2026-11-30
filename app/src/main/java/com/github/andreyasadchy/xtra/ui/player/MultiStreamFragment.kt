@@ -2826,15 +2826,9 @@ class MultiStreamFragment : Fragment() {
     }
 
     private fun buildTileLiveMediaItem(url: String): MediaItem {
-        val targetOffsetMs = (context?.prefs()?.getString(C.PLAYER_LIVE_TARGET_OFFSET, "2000")?.toLongOrNull() ?: 2000L)
-            .coerceIn(1500L, 15_000L)
-        val liveConfig = MediaItem.LiveConfiguration.Builder()
-            .setTargetOffsetMs(targetOffsetMs)
-            .build()
         return MediaItem.Builder()
             .setUri(url)
             .setMimeType(MimeTypes.APPLICATION_M3U8)
-            .setLiveConfiguration(liveConfig)
             .build()
     }
 

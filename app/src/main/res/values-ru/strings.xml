@@ -1561,4 +1561,5 @@
     <string name="tv_remote_action_chat_qr">Чат на телефоне (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Чат на паузе · ▲▼ Прокрутка · OK Вниз · Назад Выход</string>
     <string name="tv_chat_scroll_hint_live">Чат в эфире · ▲▼ Прокрутка · Назад Выход</string>
+    <string name="use_gql_recent_messages">Загружать недавние сообщения из Twitch при входе в аккаунт</string>
 </resources>
