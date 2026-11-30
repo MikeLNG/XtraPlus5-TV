@@ -449,6 +449,7 @@
     <string name="seek_to_live">同步至直播</string>
     <string name="seek_to_live_summary">在可點擊膠囊上顯示直播延遲，隨時跳回盡可能接近即時畫面</string>
     <string name="synced_to_live">已同步至直播</string>
+    <string name="already_at_live_edge">已處於最接近直播的位置</string>
     <string name="sync_to_live_ad_unavailable">廣告期間無法同步至直播</string>
     <string name="audio_compressor">音訊壓縮器</string>
     <string name="subtitles">字幕</string>

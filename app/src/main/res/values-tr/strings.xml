@@ -450,6 +450,7 @@
     <string name="seek_to_live">Canlıya eşitle</string>
     <string name="seek_to_live_summary">Canlı yayın gecikmesini, canlı yayına olabildiğince yakın dönmek için tıklanabilir bir rozette gösterir</string>
     <string name="synced_to_live">Canlıya eşitlendi</string>
+    <string name="already_at_live_edge">Zaten canlı yayına en yakın noktadasınız</string>
     <string name="sync_to_live_ad_unavailable">Reklam sırasında kullanılamaz</string>
     <string name="audio_compressor">Ses sıkıştırıcı</string>
     <string name="subtitles">Altyazılar</string>

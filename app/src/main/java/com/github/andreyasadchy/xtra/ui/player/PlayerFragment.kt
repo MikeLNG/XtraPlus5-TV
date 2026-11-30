@@ -2762,15 +2762,49 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     protected fun syncLiveFromUserAction(showFeedback: Boolean = true) {
         val ctx = context ?: return
         val exoService = playbackService as? ExoPlayerService
-        if (exoService?.isAdBreakActive() == true) {
-            if (showFeedback) {
-                com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
-                    ctx,
-                    R.string.sync_to_live_ad_unavailable,
-                    Toast.LENGTH_SHORT
-                ).show()
+        if (exoService != null) {
+            when (exoService.syncToClosestLiveEdge()) {
+                ExoPlayerService.LiveSyncOutcome.BLOCKED_BY_AD -> {
+                    if (showFeedback) {
+                        com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                            ctx,
+                            R.string.sync_to_live_ad_unavailable,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return
+                }
+                ExoPlayerService.LiveSyncOutcome.ALREADY_AT_EDGE -> {
+                    if (isTvLiveTimeline()) {
+                        updateTvLiveTimeline()
+                    } else {
+                        updateLiveLatencyPill(showDirectButton = false)
+                    }
+                    if (showFeedback) {
+                        com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                            ctx,
+                            R.string.already_at_live_edge,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return
+                }
+                ExoPlayerService.LiveSyncOutcome.SYNCED -> {
+                    if (isTvLiveTimeline()) {
+                        updateTvLiveTimeline()
+                    } else {
+                        updateLiveLatencyPill(showDirectButton = false)
+                    }
+                    if (showFeedback) {
+                        com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                            ctx,
+                            R.string.synced_to_live,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return
+                }
             }
-            return
         }
         seekToLivePosition()
         if (isTvLiveTimeline()) {

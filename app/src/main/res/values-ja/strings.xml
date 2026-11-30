@@ -449,6 +449,7 @@
     <string name="seek_to_live">ライブに同期</string>
     <string name="seek_to_live_summary">ライブの遅延をクリック可能なバッジに表示し、できるだけリアルタイムに戻します</string>
     <string name="synced_to_live">ライブに同期しました</string>
+    <string name="already_at_live_edge">すでにライブに最も近い位置です</string>
     <string name="sync_to_live_ad_unavailable">広告中はライブ同期できません</string>
     <string name="audio_compressor">オーディオコンプレッサー</string>
     <string name="subtitles">サブタイトル</string>

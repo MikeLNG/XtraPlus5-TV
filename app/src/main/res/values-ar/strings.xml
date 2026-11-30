@@ -449,6 +449,7 @@
     <string name="seek_to_live">مزامنة مع البث المباشر</string>
     <string name="seek_to_live_summary">يعرض زمن تأخير البث المباشر على شارة قابلة للنقر للعودة إلى أقرب نقطة من البث المباشر</string>
     <string name="synced_to_live">تمت المزامنة مع البث المباشر</string>
+    <string name="already_at_live_edge">أنت بالفعل في أقرب نقطة للبث المباشر</string>
     <string name="sync_to_live_ad_unavailable">المزامنة غير متاحة أثناء الإعلان</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>

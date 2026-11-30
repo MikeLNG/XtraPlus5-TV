@@ -450,6 +450,7 @@
     <string name="seek_to_live">Sinkronkan ke siaran langsung</string>
     <string name="seek_to_live_summary">Menampilkan latensi siaran langsung pada tombol yang dapat diklik untuk kembali sedekat mungkin ke siaran langsung</string>
     <string name="synced_to_live">Tersinkron ke siaran langsung</string>
+    <string name="already_at_live_edge">Sudah sedekat mungkin dengan siaran langsung</string>
     <string name="sync_to_live_ad_unavailable">Tidak tersedia selama iklan</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>

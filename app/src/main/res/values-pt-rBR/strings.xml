@@ -449,6 +449,7 @@
     <string name="seek_to_live">Sincronizar com o ao vivo</string>
     <string name="seek_to_live_summary">Exibe a latência da transmissão em um botão clicável para voltar o mais perto possível do ao vivo</string>
     <string name="synced_to_live">Sincronizado com o ao vivo</string>
+    <string name="already_at_live_edge">Já está o mais perto possível do ao vivo</string>
     <string name="sync_to_live_ad_unavailable">Indisponível durante um anúncio</string>
     <string name="audio_compressor">Compressor de áudio</string>
     <string name="subtitles">Legendas</string>

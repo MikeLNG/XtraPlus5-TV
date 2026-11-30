@@ -468,6 +468,7 @@
     <string name="seek_to_live">Sync to live</string>
     <string name="seek_to_live_summary">Shows live latency on a clickable pill to jump back as close to live as possible</string>
     <string name="synced_to_live">Synced to live</string>
+    <string name="already_at_live_edge">Already as close to live as possible</string>
     <string name="sync_to_live_ad_unavailable">Sync to live unavailable during an ad</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>

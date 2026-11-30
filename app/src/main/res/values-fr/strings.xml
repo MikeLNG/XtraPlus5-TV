@@ -449,6 +449,7 @@
     <string name="seek_to_live">Recaler sur le direct</string>
     <string name="seek_to_live_summary">Affiche la latence du direct sur une pastille cliquable pour revenir au plus près du direct</string>
     <string name="synced_to_live">Direct recalé</string>
+    <string name="already_at_live_edge">Déjà au plus près du direct</string>
     <string name="sync_to_live_ad_unavailable">Recalage indisponible pendant une pub</string>
     <string name="audio_compressor">Compresseur audio</string>
     <string name="subtitles">Sous-titres</string>

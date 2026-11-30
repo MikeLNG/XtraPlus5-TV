@@ -449,6 +449,7 @@
     <string name="seek_to_live">Синхронизировать с эфиром</string>
     <string name="seek_to_live_summary">Показывает задержку трансляции на кликабельном значке для возврата максимально близко к прямому эфиру</string>
     <string name="synced_to_live">Синхронизировано с эфиром</string>
+    <string name="already_at_live_edge">Уже максимально близко к прямому эфиру</string>
     <string name="sync_to_live_ad_unavailable">Недоступно во время рекламы</string>
     <string name="audio_compressor">Компрессор звука</string>
     <string name="subtitles">Субтитры</string>

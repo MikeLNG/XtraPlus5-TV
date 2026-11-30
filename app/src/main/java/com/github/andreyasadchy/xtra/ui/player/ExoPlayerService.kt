@@ -4623,6 +4623,101 @@ class ExoPlayerService : BasePlaybackService() {
         }
     }
 
+    enum class LiveSyncOutcome {
+        SYNCED,
+        ALREADY_AT_EDGE,
+        BLOCKED_BY_AD,
+    }
+
+    /**
+     * Forward-only catch-up to the tightest playable live edge:
+     * - Blocked during active ad breaks / Swap / Swap+ transitions.
+     * - VOD Adblock: seeks strictly forward to `vodDuration - 18s` (keeps ~2 ten-second VOD segments of
+     *   CDN safety margin without ever exiting VOD mode or jumping backwards).
+     * - Normal HLS live: seeks strictly forward to the true published playlist/buffer tip (~1.5s safety
+     *   margin instead of ExoPlayer's default -6s HLS offset) only when at least 1.5s can be gained.
+     */
+    fun syncToClosestLiveEdge(): LiveSyncOutcome {
+        if (type != STREAM) return LiveSyncOutcome.ALREADY_AT_EDGE
+        if (isAdBreakActive()) return LiveSyncOutcome.BLOCKED_BY_AD
+        val wasPaused = visiblePlayer?.playWhenReady == false && quality?.name != VideoQuality.CHAT_ONLY_QUALITY
+        val hadNonNormalSpeed = player?.playbackParameters?.speed != 1f
+        val wasTimeShifted = liveTimeShiftedBehindMs > 0L || livePausedAtElapsedMs > 0L || experimentalVodUserRewound
+        if (hadNonNormalSpeed) {
+            player?.setPlaybackSpeed(1f)
+        }
+        if (experimentalVodActive) {
+            val p = player ?: return LiveSyncOutcome.ALREADY_AT_EDGE
+            val dur = (p.currentManifest as? HlsManifest)?.mediaPlaylist?.durationUs?.div(1000L)?.takeIf { it > 0L }
+                ?: p.duration.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0L }
+                ?: return LiveSyncOutcome.ALREADY_AT_EDGE
+            val currentPos = p.currentPosition.coerceAtLeast(0L)
+            val targetPos = computeForwardVodAdblockTargetMs(currentPos, dur)
+            if (targetPos != null) {
+                lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
+                pendingSeekPosition = null
+                clearLivePauseState()
+                expWasRewoundBeforePause = false
+                experimentalVodUserRewound = false
+                p.seekTo(targetPos)
+                if (wasPaused) {
+                    play()
+                }
+                return LiveSyncOutcome.SYNCED
+            }
+            if (wasPaused || hadNonNormalSpeed || wasTimeShifted) {
+                clearLivePauseState()
+                expWasRewoundBeforePause = false
+                experimentalVodUserRewound = false
+                if (wasPaused) {
+                    play()
+                }
+                return LiveSyncOutcome.SYNCED
+            }
+            return LiveSyncOutcome.ALREADY_AT_EDGE
+        }
+        val p = visiblePlayer ?: return LiveSyncOutcome.ALREADY_AT_EDGE
+        val timeline = p.currentTimeline
+        if (timeline.isEmpty || p.currentMediaItemIndex !in 0 until timeline.windowCount) {
+            return LiveSyncOutcome.ALREADY_AT_EDGE
+        }
+        val window = Timeline.Window()
+        timeline.getWindow(p.currentMediaItemIndex, window)
+        if (!window.isDynamic && !p.isCurrentMediaItemLive) {
+            return LiveSyncOutcome.ALREADY_AT_EDGE
+        }
+        val windowDur = window.durationMs.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0L }
+            ?: return LiveSyncOutcome.ALREADY_AT_EDGE
+        val currentPos = p.currentPosition.coerceAtLeast(0L)
+        val targetPos = computeForwardLiveHlsTargetMs(
+            currentPosMs = currentPos,
+            bufferedPosMs = p.bufferedPosition.coerceAtLeast(0L),
+            windowDurationMs = windowDur,
+            prefetchMs = prefetchDurationMs(p),
+        )
+        if (targetPos != null) {
+            lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
+            pendingSeekPosition = null
+            clearLivePauseState()
+            p.seekTo(targetPos)
+            if (p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED) {
+                p.prepare()
+            }
+            if (wasPaused) {
+                play()
+            }
+            return LiveSyncOutcome.SYNCED
+        }
+        if (wasPaused || hadNonNormalSpeed || wasTimeShifted) {
+            clearLivePauseState()
+            if (wasPaused) {
+                play()
+            }
+            return LiveSyncOutcome.SYNCED
+        }
+        return LiveSyncOutcome.ALREADY_AT_EDGE
+    }
+
     fun changeVolume(volume: Float) {
         val secondaryPlayer = secondaryPlayer
         if (secondaryPlayer != null) {
@@ -5957,5 +6052,48 @@ class ExoPlayerService : BasePlaybackService() {
 
         @Volatile
         var pendingDvrResume: PendingDvrResume? = null
+
+        private const val LIVE_SYNC_MIN_GAIN_MS = 1_500L
+        private const val VOD_ADBLOCK_SYNC_MARGIN_MS = 18_000L
+        private const val LIVE_HLS_TAIL_SAFETY_MS = 1_500L
+        private const val LIVE_HLS_BUFFERED_TAIL_MS = 800L
+        private const val LIVE_HLS_MAX_TIP_MARGIN_MS = 1_000L
+
+        /**
+         * Returns a strictly-forward seek target inside an ongoing VOD Adblock playlist
+         * (`duration - 18s`), or `null` when playback is already at or ahead of the safe edge.
+         */
+        internal fun computeForwardVodAdblockTargetMs(
+            currentPosMs: Long,
+            vodDurationMs: Long,
+        ): Long? {
+            if (vodDurationMs <= 0L) return null
+            val safeCurrent = currentPosMs.coerceAtLeast(0L)
+            val target = (vodDurationMs - VOD_ADBLOCK_SYNC_MARGIN_MS).coerceAtLeast(0L)
+            return target.takeIf { it > safeCurrent + LIVE_SYNC_MIN_GAIN_MS }
+        }
+
+        /**
+         * Returns a strictly-forward seek target at the tightest playable edge of a live HLS window
+         * (accounting for Twitch prefetch tags and already-buffered RAM), or `null` when playback is
+         * already within `1.5s` of the playable live edge (avoiding useless rebuffering / latency increase).
+         */
+        internal fun computeForwardLiveHlsTargetMs(
+            currentPosMs: Long,
+            bufferedPosMs: Long,
+            windowDurationMs: Long,
+            prefetchMs: Long,
+        ): Long? {
+            if (windowDurationMs <= 0L) return null
+            val safeCurrent = currentPosMs.coerceAtLeast(0L)
+            val maxAllowedTip = (windowDurationMs - LIVE_HLS_MAX_TIP_MARGIN_MS).coerceAtLeast(0L)
+            val publishedTip = (windowDurationMs - prefetchMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+            val playlistEdge = (publishedTip - LIVE_HLS_TAIL_SAFETY_MS).coerceAtLeast(0L)
+            val bufferedEdge = (bufferedPosMs.coerceAtLeast(0L) - LIVE_HLS_BUFFERED_TAIL_MS)
+                .coerceAtLeast(0L)
+                .coerceAtMost(maxAllowedTip)
+            val target = maxOf(playlistEdge, bufferedEdge).coerceAtMost(maxAllowedTip)
+            return target.takeIf { it > safeCurrent + LIVE_SYNC_MIN_GAIN_MS }
+        }
     }
 }
