@@ -1605,6 +1605,7 @@ object TvShadowAdblock {
     private val DATERANGE_START_REGEX = Regex("""START-DATE="([^"]+)"""")
     private val DATERANGE_ID_REGEX = Regex("""(?<![A-Z-])ID="([^"]+)"""")
     private val DATERANGE_DURATION_REGEX = Regex("""(?<![A-Z-])DURATION=([\d.]+)""")
+    private val DATERANGE_PLANNED_DURATION_REGEX = Regex("""PLANNED-DURATION=([\d.]+)""")
     private val DATERANGE_POS_REGEX = Regex("""X-TV-TWITCH-AD-POD-POSITION="?(\d+)""", RegexOption.IGNORE_CASE)
     private val DATERANGE_LEN_REGEX = Regex("""X-TV-TWITCH-AD-POD-LENGTH="?(\d+)""", RegexOption.IGNORE_CASE)
     private val DATERANGE_ROLL_REGEX = Regex("""X-TV-TWITCH-AD-ROLL-TYPE="?([A-Za-z]+)""", RegexOption.IGNORE_CASE)
@@ -1625,25 +1626,50 @@ object TvShadowAdblock {
         var currentPosition: Int? = null
         var currentLength: Int? = null
         var currentRoll: String? = null
+        var currentIsStitched = false
 
         playlistText.lineSequence().forEach { rawLine ->
             val tag = rawLine.trim()
             if (tag.startsWith("#EXT-X-DATERANGE") &&
                 (tag.contains("stitched", ignoreCase = true) || tag.contains("X-TV-TWITCH-AD-", ignoreCase = true))
             ) {
+                val isStitched = tag.contains("stitched", ignoreCase = true)
                 val start = DATERANGE_START_REGEX.find(tag)?.groupValues?.get(1)?.let { parseIsoMs(it) }
-                if (currentId == null || (start != null && (currentStart == null || start > currentStart!!))) {
+                val duration = DATERANGE_DURATION_REGEX.find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                    ?: DATERANGE_PLANNED_DURATION_REGEX.find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                val position = DATERANGE_POS_REGEX.find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                val length = DATERANGE_LEN_REGEX.find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                val rawRoll = DATERANGE_ROLL_REGEX.find(tag)?.groupValues?.get(1)
+                val roll = when {
+                    rawRoll?.contains("pre", ignoreCase = true) == true -> "preroll"
+                    rawRoll?.contains("mid", ignoreCase = true) == true -> "midroll"
+                    else -> null
+                }
+                if (roll != null && currentRoll == null) {
+                    currentRoll = roll
+                }
+                // Secondary ad-tracking tags (e.g. twitch-ad-quartz) often lack DURATION/POD-LENGTH:
+                // never let them replace a stitched ad tag that carries real timing/pod info.
+                val hasTimingOrPod = duration != null || length != null || position != null
+                if (!isStitched && currentIsStitched && !hasTimingOrPod) {
+                    return@forEach
+                }
+                val preferOverCurrent = when {
+                    currentId == null -> true
+                    isStitched && !currentIsStitched -> true
+                    !isStitched && currentIsStitched -> false
+                    start != null && (currentStart == null || start > currentStart!!) -> hasTimingOrPod || currentDuration == null
+                    start == currentStart && currentDuration == null && duration != null -> true
+                    else -> false
+                }
+                if (preferOverCurrent) {
                     currentId = DATERANGE_ID_REGEX.find(tag)?.groupValues?.get(1) ?: tag
-                    currentStart = start
-                    currentDuration = DATERANGE_DURATION_REGEX.find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
-                    currentPosition = DATERANGE_POS_REGEX.find(tag)?.groupValues?.get(1)?.toIntOrNull()
-                    currentLength = DATERANGE_LEN_REGEX.find(tag)?.groupValues?.get(1)?.toIntOrNull()
-                    val rawRoll = DATERANGE_ROLL_REGEX.find(tag)?.groupValues?.get(1)
-                    currentRoll = when {
-                        rawRoll?.contains("pre", ignoreCase = true) == true -> "preroll"
-                        rawRoll?.contains("mid", ignoreCase = true) == true -> "midroll"
-                        else -> currentRoll
-                    }
+                    currentIsStitched = isStitched
+                    if (start != null) currentStart = start
+                    if (duration != null) currentDuration = duration
+                    if (position != null) currentPosition = position
+                    if (length != null) currentLength = length
+                    if (roll != null) currentRoll = roll
                 }
             }
         }

@@ -1836,6 +1836,32 @@ class TvShadowAdblockTest {
     }
 
     @Test
+    fun parseAdPodMetadataIgnoresQuartzTrackingTagAndSupportsPlannedDuration() {
+        val playlist = """
+            #EXTM3U
+            #EXT-X-VERSION:3
+            #EXT-X-TARGETDURATION:2
+            #EXT-X-MEDIA-SEQUENCE:500
+            #EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="2026-11-28T15:00:00.000Z",PLANNED-DURATION=15.000,X-TV-TWITCH-AD-POD-POSITION="0",X-TV-TWITCH-AD-POD-LENGTH="2",X-TV-TWITCH-AD-ROLL-TYPE="PREROLL"
+            #EXT-X-DATERANGE:ID="twitch-ad-quartz-1",CLASS="twitch-ad-quartz",START-DATE="2026-11-28T15:00:05.000Z",X-TV-TWITCH-AD-ROLL-TYPE="PREROLL"
+            #EXT-X-PROGRAM-DATE-TIME:2026-11-28T15:00:04.000Z
+            #EXTINF:2.000,Amazon
+            https://video-edge.cdg02.abs.hls.ttvnw.net/v1/segment/ad_1.ts
+        """.trimIndent()
+
+        val liveEdgeMs = TvShadowAdblock.parseIsoMs("2026-11-28T15:00:06.000Z")!!
+        val nowWall = 1_700_000_000_000L
+        val parsed = TvShadowAdblock.parseAdPodMetadata(playlist, liveEdgeMs, nowWall)!!
+
+        assertEquals("stitched-ad-1", parsed.id)
+        assertEquals("preroll", parsed.rollType)
+        assertEquals(1, parsed.position)
+        assertEquals(2, parsed.length)
+        assertEquals(nowWall + 9_000L, parsed.endWallMs)
+        assertEquals(nowWall - 6_000L, parsed.startWallMs)
+    }
+
+    @Test
     fun formatShadowSourceLabelFormatsPlayerAndHeight() {
         assertEquals("frontpage · 1080p", TvShadowAdblock.formatShadowSourceLabel("web/frontpage", 1080))
         assertEquals("popout · 720p", TvShadowAdblock.formatShadowSourceLabel("web/popout", 720))

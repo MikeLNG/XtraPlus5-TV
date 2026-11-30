@@ -1869,7 +1869,7 @@ object MobileBottomSheets {
         videoId: String?,
         offsetSeconds: Double?,
     ) {
-        val gqlToken = TwitchApiHelper.getGQLHeaders(context, true)[C.HEADER_TOKEN]
+        val gqlToken = TwitchApiHelper.getGQLAccountHeaders(context)[C.HEADER_TOKEN]
         val helixToken = TwitchApiHelper.getHelixHeaders(context)[C.HEADER_TOKEN]
         if (gqlToken.isNullOrBlank() && helixToken.isNullOrBlank()) {
             TvToast.makeText(context, R.string.tv_clip_login_required, Toast.LENGTH_SHORT).show()
@@ -1883,7 +1883,7 @@ object MobileBottomSheets {
             var clipUrl by remember { mutableStateOf<String?>(null) }
 
             LaunchedEffect(Unit) {
-                val headers = TwitchApiHelper.getGQLHeaders(context, true)
+                val headers = TwitchApiHelper.getGQLAccountHeaders(context)
                 var resolvedBid = broadcasterId?.takeIf { it.isNotBlank() }
                 if (resolvedBid == null && !channelLogin.isNullOrBlank()) {
                     resolvedBid = runCatching {
@@ -2020,7 +2020,7 @@ object MobileBottomSheets {
 
             LaunchedEffect(refreshTick) {
                 loading = true
-                val headers = TwitchApiHelper.getGQLHeaders(context, true)
+                val headers = TwitchApiHelper.getGQLAccountHeaders(context)
                 val storeDeferred = async {
                     if (!channelLogin.isNullOrBlank()) repo.loadChannelPointsStore(networkLibrary, headers, channelLogin) else null
                 }
@@ -2133,7 +2133,7 @@ object MobileBottomSheets {
                                         scope.launch {
                                             val res = repo.redeemCustomReward(
                                                 networkLibrary = networkLibrary,
-                                                headers = TwitchApiHelper.getGQLHeaders(context, true),
+                                                headers = TwitchApiHelper.getGQLAccountHeaders(context),
                                                 channelId = resolvedChannelId,
                                                 rewardId = activePrompt.id,
                                                 title = activePrompt.title,
@@ -2168,7 +2168,7 @@ object MobileBottomSheets {
                         onClick = {
                             busy = true
                             scope.launch {
-                                repo.loadClaimPoints(networkLibrary, TwitchApiHelper.getGQLHeaders(context, true), resolvedChannelId, claimId)
+                                repo.loadClaimPoints(networkLibrary, TwitchApiHelper.getGQLAccountHeaders(context), resolvedChannelId, claimId)
                                 TvToast.makeText(context, R.string.tv_points_bonus_claimed, Toast.LENGTH_SHORT).show()
                                 busy = false
                                 refreshTick++
@@ -2213,7 +2213,7 @@ object MobileBottomSheets {
                                             scope.launch {
                                                 val res = repo.redeemCustomReward(
                                                     networkLibrary = networkLibrary,
-                                                    headers = TwitchApiHelper.getGQLHeaders(context, true),
+                                                    headers = TwitchApiHelper.getGQLAccountHeaders(context),
                                                     channelId = resolvedChannelId,
                                                     rewardId = reward.id,
                                                     title = reward.title,
@@ -2323,7 +2323,7 @@ object MobileBottomSheets {
                                                 val instanceId = drop.dropInstanceId ?: return@Button
                                                 busy = true
                                                 scope.launch {
-                                                    val res = repo.claimDropRewards(networkLibrary, TwitchApiHelper.getGQLHeaders(context, true), instanceId)
+                                                    val res = repo.claimDropRewards(networkLibrary, TwitchApiHelper.getGQLAccountHeaders(context), instanceId)
                                                     if (res == GraphQLRepository.DropClaimResult.CLAIMED || res == GraphQLRepository.DropClaimResult.ALREADY_CLAIMED) {
                                                         claimedKeys = claimedKeys + setOf(drop.dropId, instanceId)
                                                         TvToast.makeText(context, context.getString(R.string.tv_points_redeemed_ok, drop.dropName), Toast.LENGTH_SHORT).show()
@@ -2408,7 +2408,7 @@ object MobileBottomSheets {
 
             LaunchedEffect(channelLogin) {
                 if (!channelLogin.isNullOrBlank()) {
-                    val store = repo.loadChannelPointsStore(networkLibrary, TwitchApiHelper.getGQLHeaders(context, true), channelLogin)
+                    val store = repo.loadChannelPointsStore(networkLibrary, TwitchApiHelper.getGQLAccountHeaders(context), channelLogin)
                     balance = store?.balance
                 }
             }
@@ -2502,7 +2502,7 @@ object MobileBottomSheets {
                                     scope.launch {
                                         val res = repo.voteInPoll(
                                             networkLibrary = networkLibrary,
-                                            headers = TwitchApiHelper.getGQLHeaders(context, true),
+                                            headers = TwitchApiHelper.getGQLAccountHeaders(context),
                                             pollId = pollId,
                                             choiceId = cId,
                                             userId = userId!!,
@@ -2608,7 +2608,7 @@ object MobileBottomSheets {
                                     scope.launch {
                                         val res = repo.makePrediction(
                                             networkLibrary = networkLibrary,
-                                            headers = TwitchApiHelper.getGQLHeaders(context, true),
+                                            headers = TwitchApiHelper.getGQLAccountHeaders(context),
                                             eventId = predId,
                                             outcomeId = oId,
                                             points = betAmount,

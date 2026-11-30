@@ -2718,8 +2718,12 @@ class ExoPlayerService : BasePlaybackService() {
                     currentId = Regex("(?<![A-Z-])ID=\"([^\"]+)\"").find(tag)?.groupValues?.get(1) ?: tag
                     currentStart = start
                     currentDuration = Regex("(?<![A-Z-])DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                        ?: Regex("PLANNED-DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
+                        ?: currentDuration
                     currentPosition = Regex("X-TV-TWITCH-AD-POD-POSITION=\"?(\\d+)").find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: currentPosition
                     currentLength = Regex("X-TV-TWITCH-AD-POD-LENGTH=\"?(\\d+)").find(tag)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: currentLength
                 }
             }
         }
@@ -3654,6 +3658,72 @@ class ExoPlayerService : BasePlaybackService() {
             adPosition = effectivePosition,
             adCount = length,
         )
+    }
+
+    /** Returns `(player/source, proxy)` summary lines for Stats for Nerds (TV & Mobile). */
+    fun getSourceAndProxyStats(): Pair<String, String> {
+        return when (type) {
+            VIDEO -> "VOD" to "None (direct)"
+            CLIP -> "Clip" to "None (direct)"
+            STREAM -> {
+                val prefs = prefs()
+                val configured = prefs.getString(C.TOKEN_PLAYER_TYPE, "site")
+                val swapPlusOn = TvExperimentalAdblock.isSwapPlusEnabled(this) && !useCustomProxy && !useStreamProxy
+                val mainType = when {
+                    swapPlusEmbedFallbackToSite -> "site"
+                    swapPlusOn && (configured.isNullOrBlank() || configured == "site") -> "embed"
+                    !swapPlusOn && TvExperimentalAdblock.isSwapAdblockEnabled(this) && !useCustomProxy && !useStreamProxy &&
+                        (configured.isNullOrBlank() || configured == "site") -> "popout"
+                    else -> configured?.takeIf { it.isNotBlank() } ?: "site"
+                }
+                val activeSwap = if (videoSwapActive && !hidden) videoSwapList?.getOrNull(currentVideoSwapItem) else null
+                val activeSwapProxyHost = activeSwap?.let { adProxyHost(it) }
+                val playerLabel = when {
+                    experimentalVodActive -> "DVR (live)"
+                    activeSwap != null -> if (activeSwapProxyHost != null) {
+                        "Swap (ad proxy)"
+                    } else {
+                        "Swap (${activeSwap.playerType ?: "backup"})"
+                    }
+                    proxyMediaPlaylist -> "Proxy (secondary)"
+                    shadowAdActive -> {
+                        val shadowSrc = com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock
+                            .activeAdInfo(channelLogin)?.sourceLabel?.substringBefore(" · ")?.trim()
+                            ?.takeIf { it.isNotEmpty() } ?: "shadow"
+                        "Swap+ ($shadowSrc)"
+                    }
+                    useCustomProxy -> "Custom proxy"
+                    else -> "Main ($mainType)"
+                }
+                val activeStreamProxy = if (useStreamProxy || proxyMediaPlaylist) {
+                    streamProxyList?.getOrNull(currentStreamProxy)
+                } else null
+                val proxyLabel = when {
+                    useCustomProxy -> {
+                        val host = customProxyList?.getOrNull(currentCustomProxy)?.let { customProxyHost(it) }
+                            ?: playlistUrl?.toUri()?.host?.removePrefix("www.")
+                        if (!host.isNullOrBlank()) "Custom (${TvProxyStatus.displayName(host)})" else "Custom proxy"
+                    }
+                    activeSwapProxyHost != null -> "Ad-only (${TvProxyStatus.displayName(activeSwapProxyHost)})"
+                    proxyMediaPlaylist -> {
+                        val host = activeStreamProxy?.host
+                        if (!host.isNullOrBlank()) "$host (playlist)" else "Stream proxy (playlist)"
+                    }
+                    useStreamProxy && activeStreamProxy != null -> {
+                        val scopes = buildList {
+                            if (activeStreamProxy.proxyPlaybackAccessToken) add("token")
+                            if (activeStreamProxy.proxyMultivariantPlaylist) add("m3u8")
+                            if (activeStreamProxy.proxyMediaPlaylist && mainPlayerProxiesMediaPlaylist) add("playlist")
+                        }
+                        val host = activeStreamProxy.host?.takeIf { it.isNotBlank() } ?: "stream proxy"
+                        if (scopes.isNotEmpty()) "$host (${scopes.joinToString(", ")})" else host
+                    }
+                    else -> "None (direct)"
+                }
+                playerLabel to proxyLabel
+            }
+            else -> "-" to "None (direct)"
+        }
     }
 
     /** Keeps the quality of the backup player in line with the quality chosen for the main one. */
