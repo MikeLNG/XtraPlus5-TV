@@ -1,7 +1,7 @@
 # XtraPlus 1.4.9.4
 
 ### New Features
-- **TV Remote Shortcut for Phone Chat (QR)**: Added a customizable remote shortcut action (**Phone chat (QR)**) under *Settings → Remote shortcuts* so you can start and open (or disconnect) the Wi-Fi phone chat QR companion in one click without leaving the port open permanently.
+- **TV Remote Shortcut for Phone Chat (QR)**: Added a customizable remote shortcut action (**Phone chat (QR)**) under *Settings → Remote shortcuts* to start, open, or disconnect the Wi-Fi phone chat QR companion in one click — without needing to enable auto-start or go through the menus.
 - **Offline Channel Stream Title (TV & Mobile)**: Channel pages now display the streamer's configured broadcast title even when the channel is offline — handy for streamers who update their title to announce schedule changes or upcoming streams.
 
 ### Fixes
