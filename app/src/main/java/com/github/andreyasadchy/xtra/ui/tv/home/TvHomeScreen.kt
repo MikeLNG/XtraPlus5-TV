@@ -2013,20 +2013,6 @@ private fun MultiStreamCard(
                             maxLines = 1,
                         )
                     }
-                    if (item.totalViewers > 0) {
-                        Spacer(Modifier.width(5.dp))
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(Color(0xB3000000))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(painterResource(R.drawable.tv_ic_eye), contentDescription = null, tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(actions.formatCount(item.totalViewers), fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                        }
-                    }
                 }
                 Box(
                     Modifier
@@ -2035,6 +2021,21 @@ private fun MultiStreamCard(
                         .height(32.dp)
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x80000000))))
                 )
+                if (item.totalViewers > 0) {
+                    Row(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xB3000000))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(painterResource(R.drawable.tv_ic_eye), contentDescription = null, tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 12.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(actions.formatCount(item.totalViewers), fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                    }
+                }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -2816,7 +2817,8 @@ private fun StreamCard(
                             .fillMaxSize()
                     )
                 }
-                // badges like the player: red "LIVE", then the viewers with the eye
+                val playbackContext = LocalContext.current
+                // top-left: red "LIVE" (+ optional Playing / PiP pill right next to it)
                 Row(
                     Modifier
                         .align(Alignment.TopStart)
@@ -2834,19 +2836,12 @@ private fun StreamCard(
                         Spacer(Modifier.width(4.dp))
                         Text("LIVE", fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                     }
-                    stream.viewerCount?.let { count ->
+                    signals.playbackBadge(playbackContext, stream.channelLogin)?.let { badge ->
                         Spacer(Modifier.width(5.dp))
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(Color(0xB3000000))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(painterResource(R.drawable.tv_ic_eye), contentDescription = null, tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(actions.formatCount(count), fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                        }
+                        PlaybackBadgePill(
+                            badge = badge,
+                            small = small,
+                        )
                     }
                 }
                 // dark gradient at the bottom of the picture
@@ -2857,16 +2852,21 @@ private fun StreamCard(
                         .height(36.dp)
                         .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x80000000))))
                 )
-                // discreet Playing / PiP pill at bottom-start of the thumbnail
-                val playbackContext = LocalContext.current
-                signals.playbackBadge(playbackContext, stream.channelLogin)?.let { badge ->
-                    PlaybackBadgePill(
-                        badge = badge,
-                        small = small,
-                        modifier = Modifier
+                // viewer count with eye icon at the bottom left (matching mobile cards)
+                stream.viewerCount?.let { count ->
+                    Row(
+                        Modifier
                             .align(Alignment.BottomStart)
-                            .padding(8.dp),
-                    )
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xB3000000))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(painterResource(R.drawable.tv_ic_eye), contentDescription = null, tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 12.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(actions.formatCount(count), fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                    }
                 }
                 // how long the stream is live, at the bottom right
                 actions.uptime(stream)?.let { uptime ->

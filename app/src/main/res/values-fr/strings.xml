@@ -929,7 +929,7 @@
     <string name="tv_chat_band_overlay">Sur le stream</string>
     <string name="tv_badge_today">%1$s regardées aujourd\'hui</string>
     <string name="tv_badge_streak">%1$d jours d\'affilée</string>
-    <string name="tv_badge_top_week">%1$s, ton plus regardé cette semaine</string>
+    <string name="tv_badge_top_week">Plus regardé cette semaine : %1$s</string>
     <string name="tv_badge_ads_week">%1$d pubs bloquées cette semaine</string>
     <string name="tv_badge_streams_today">%1$d streams lancés aujourd\'hui</string>
     <string name="tv_proxy_mode">Utilisation</string>
