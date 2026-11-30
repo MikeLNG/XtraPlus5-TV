@@ -446,7 +446,10 @@
     <string name="minimize">Réduire</string>
     <string name="player_menu_settings">Paramètres du menu du lecteur</string>
     <string name="chapters">Chapitres</string>
-    <string name="seek_to_live">Aller au direct</string>
+    <string name="seek_to_live">Recaler sur le direct</string>
+    <string name="seek_to_live_summary">Affiche la latence du direct sur une pastille cliquable pour revenir au plus près du direct</string>
+    <string name="synced_to_live">Direct recalé</string>
+    <string name="sync_to_live_ad_unavailable">Recalage indisponible pendant une pub</string>
     <string name="audio_compressor">Compresseur audio</string>
     <string name="subtitles">Sous-titres</string>
     <string name="chat_input_toggle">Basculer l\'input du chat</string>
@@ -597,7 +600,7 @@
     <string name="tv_live">DIRECT</string>
     <string name="tv_stats_for_nerds">Stats pour les geeks</string>
     <string name="tv_reload">Recharger</string>
-    <string name="tv_go_to_live">Aller au direct</string>
+    <string name="tv_go_to_live">Recaler sur le direct</string>
     <string name="tv_more">Plus</string>
     <string name="tv_aspect_ratio">Format d\'image</string>
     <string name="tv_write_message">Écrire dans le chat</string>

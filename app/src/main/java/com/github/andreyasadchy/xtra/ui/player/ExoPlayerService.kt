@@ -1154,23 +1154,27 @@ class ExoPlayerService : BasePlaybackService() {
                 }
 
                 override fun onSkipToNext() {
-                    if (!(isTvDevice && type == STREAM)) {
+                    if (canMediaSessionFastForward(KeyEvent.KEYCODE_MEDIA_NEXT)) {
                         seekForward()
                     }
                 }
 
                 override fun onSkipToPrevious() {
-                    seekBack()
+                    if (canMediaSessionRewind(KeyEvent.KEYCODE_MEDIA_PREVIOUS)) {
+                        seekBack()
+                    }
                 }
 
                 override fun onFastForward() {
-                    if (!(isTvDevice && type == STREAM)) {
+                    if (canMediaSessionFastForward(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) {
                         seekForward()
                     }
                 }
 
                 override fun onRewind() {
-                    seekBack()
+                    if (canMediaSessionRewind(KeyEvent.KEYCODE_MEDIA_REWIND)) {
+                        seekBack()
+                    }
                 }
 
                 override fun onStop() {
@@ -1207,11 +1211,15 @@ class ExoPlayerService : BasePlaybackService() {
                             if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_DOWN) {
                                 when (keyEvent.keyCode) {
                                     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                                        seekBack()
-                                        true
+                                        if (canMediaSessionRewind(KeyEvent.KEYCODE_MEDIA_PREVIOUS)) {
+                                            seekBack()
+                                            true
+                                        } else {
+                                            false
+                                        }
                                     }
                                     KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                                        if (!(isTvDevice && type == STREAM)) {
+                                        if (canMediaSessionFastForward(KeyEvent.KEYCODE_MEDIA_NEXT)) {
                                             seekForward()
                                             true
                                         } else {
@@ -3461,6 +3469,17 @@ class ExoPlayerService : BasePlaybackService() {
     val isHidingAds: Boolean
         get() = hidden && !isSwapping
 
+    /** True while a live ad break or an adblock swap/return transition is active (live-edge sync is unsafe). */
+    fun isAdBreakActive(): Boolean =
+        type == STREAM && (
+            playingAds ||
+                videoSwapActive ||
+                proxyMediaPlaylist ||
+                shadowAdActive ||
+                hidden ||
+                adDelayJob?.isActive == true
+            )
+
     /** True only when the main video surface itself should be torn down (audio-only / chat-only / background video hidden). */
     fun shouldHidePlayerSurface(): Boolean {
         return videoHidden ||
@@ -5082,11 +5101,16 @@ class ExoPlayerService : BasePlaybackService() {
                             (PlaybackState.ACTION_STOP
                                     or PlaybackState.ACTION_PAUSE
                                     or PlaybackState.ACTION_PLAY
-                                    or PlaybackState.ACTION_REWIND
                                     or PlaybackState.ACTION_SET_RATING
                                     or PlaybackState.ACTION_PLAY_PAUSE
                                     or PlaybackState.ACTION_PREPARE).let {
-                                if (!(isTvDevice && type == STREAM)) {
+                                if (canMediaSessionRewind(KeyEvent.KEYCODE_MEDIA_REWIND)) {
+                                    it or PlaybackState.ACTION_REWIND
+                                } else {
+                                    it
+                                }
+                            }.let {
+                                if (canMediaSessionFastForward(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) {
                                     it or PlaybackState.ACTION_FAST_FORWARD
                                 } else {
                                     it
@@ -5120,6 +5144,18 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private val isTvDevice by lazy { resources.getBoolean(R.bool.isTv) }
+
+    private fun isMediaKeyBoundOnTv(keyCode: Int): Boolean =
+        isTvDevice && (
+            com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys.customShortActionForKey(this, keyCode) != null ||
+                com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys.customLongActionForKey(this, keyCode) != null
+            )
+
+    private fun canMediaSessionRewind(keyCode: Int): Boolean =
+        !(isTvDevice && type == STREAM && !experimentalVodActive) && !isMediaKeyBoundOnTv(keyCode)
+
+    private fun canMediaSessionFastForward(keyCode: Int): Boolean =
+        !(isTvDevice && type == STREAM) && !isMediaKeyBoundOnTv(keyCode)
 
     /**
      * TV: the app holds the audio focus while the stream or the video plays (or loads to play), whichever player shows it,

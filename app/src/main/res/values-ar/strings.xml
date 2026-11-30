@@ -446,7 +446,10 @@
     <string name="minimize">Minimize</string>
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
-    <string name="seek_to_live">Seek to live</string>
+    <string name="seek_to_live">مزامنة مع البث المباشر</string>
+    <string name="seek_to_live_summary">يعرض زمن تأخير البث المباشر على شارة قابلة للنقر للعودة إلى أقرب نقطة من البث المباشر</string>
+    <string name="synced_to_live">تمت المزامنة مع البث المباشر</string>
+    <string name="sync_to_live_ad_unavailable">المزامنة غير متاحة أثناء الإعلان</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
@@ -597,7 +600,7 @@
     <string name="tv_live">مباشر</string>
     <string name="tv_stats_for_nerds">إحصاءات للمهتمين</string>
     <string name="tv_reload">إعادة التحميل</string>
-    <string name="tv_go_to_live">الانتقال إلى البث المباشر</string>
+    <string name="tv_go_to_live">مزامنة مع البث المباشر</string>
     <string name="tv_more">المزيد</string>
     <string name="tv_aspect_ratio">نسبة العرض إلى الارتفاع</string>
     <string name="tv_write_message">الكتابة في الدردشة</string>

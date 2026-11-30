@@ -447,7 +447,10 @@
     <string name="minimize">Minimize</string>
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
-    <string name="seek_to_live">Seek to live</string>
+    <string name="seek_to_live">Sinkronkan ke siaran langsung</string>
+    <string name="seek_to_live_summary">Menampilkan latensi siaran langsung pada tombol yang dapat diklik untuk kembali sedekat mungkin ke siaran langsung</string>
+    <string name="synced_to_live">Tersinkron ke siaran langsung</string>
+    <string name="sync_to_live_ad_unavailable">Tidak tersedia selama iklan</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
@@ -598,7 +601,7 @@
     <string name="tv_live">LIVE</string>
     <string name="tv_stats_for_nerds">Statistik untuk nerd</string>
     <string name="tv_reload">Muat ulang</string>
-    <string name="tv_go_to_live">Ke siaran langsung</string>
+    <string name="tv_go_to_live">Sinkronkan ke siaran langsung</string>
     <string name="tv_more">Lainnya</string>
     <string name="tv_aspect_ratio">Rasio aspek</string>
     <string name="tv_write_message">Tulis di chat</string>

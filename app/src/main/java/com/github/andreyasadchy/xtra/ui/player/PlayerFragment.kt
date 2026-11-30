@@ -1439,13 +1439,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             restartPlayer()
                         }
                     }
-                    if (!isTv && requireContext().prefs().getBoolean(C.PLAYER_SEEK_LIVE, false)) {
-                        seekLive.visibility = View.VISIBLE
-                        seekLive.setOnClickListener {
-                            showController(force = true)
-                            seekToLivePosition()
-                        }
-                    }
+                    seekLive.visibility = View.GONE
+                    updateLiveLatencyPill(showDirectButton = false)
                     if (requireContext().prefs().getBoolean(C.PLAYER_VIEWER_LIST, false)) {
                         viewersLayout.setOnClickListener {
                             showController(force = true)
@@ -2683,14 +2678,172 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     private fun styleTvGoLiveButton(button: android.widget.TextView) {
+        if (button.tag == "direct") return
+        button.tag = "direct"
         val density = resources.displayMetrics.density
+        val dotSize = ((if (isTv) 8 else 6) * density).toInt()
         val dot = requireContext().getDrawable(R.drawable.baseline_circle_24)?.mutate()?.apply {
             setTint(requireContext().getColor(R.color.liveStreamRed))
-            val size = (8 * density).toInt()
-            setBounds(0, 0, size, size)
+            setBounds(0, 0, dotSize, dotSize)
         }
+        button.setBackgroundResource(if (isTv) R.drawable.tv_go_live_pill_background else R.drawable.mobile_live_pill_bg)
+        button.setText(R.string.tv_live)
+        button.contentDescription = getString(R.string.tv_go_to_live)
         button.setCompoundDrawablesRelative(dot, null, null, null)
-        button.compoundDrawablePadding = (6 * density).toInt()
+        button.compoundDrawablePadding = ((if (isTv) 6 else 4) * density).toInt()
+    }
+
+    private fun formatLiveLatencyLabel(latencyMs: Long): String {
+        val clampedMs = latencyMs.coerceAtLeast(0L)
+        if (clampedMs >= 60_000L) {
+            val totalSec = clampedMs / 1000L
+            return String.format(java.util.Locale.getDefault(), "%dm %02ds", totalSec / 60L, totalSec % 60L)
+        }
+        return String.format(java.util.Locale.getDefault(), "%.1f s", clampedMs / 1000.0)
+    }
+
+    private fun styleLiveLatencyPill(
+        button: android.widget.TextView,
+        latencyMs: Long,
+        isVodAdblock: Boolean
+    ) {
+        val ctx = context ?: return
+        val isLagging = if (isVodAdblock) latencyMs >= 32_000L else latencyMs >= 8_000L
+        val visualKey = when {
+            isLagging -> "latency_lag"
+            isVodAdblock -> "latency_vod"
+            else -> "latency_live"
+        }
+        if (button.tag != visualKey) {
+            button.tag = visualKey
+            val density = resources.displayMetrics.density
+            val bgRes = when (visualKey) {
+                "latency_lag" -> if (isTv) R.drawable.tv_latency_pill_lag_background else R.drawable.mobile_latency_pill_lag_bg
+                "latency_vod" -> if (isTv) R.drawable.tv_latency_pill_vod_background else R.drawable.mobile_latency_pill_vod_bg
+                else -> if (isTv) R.drawable.tv_latency_pill_background else R.drawable.mobile_latency_pill_bg
+            }
+            val dotColor = when (visualKey) {
+                "latency_lag" -> 0xFFF59E0B.toInt()
+                "latency_vod" -> 0xFFA855F7.toInt()
+                else -> 0xFF22C55E.toInt()
+            }
+            val dotSize = ((if (isTv) 7 else 6) * density).toInt()
+            val dot = androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.baseline_circle_24)?.mutate()?.apply {
+                setTint(dotColor)
+                setBounds(0, 0, dotSize, dotSize)
+            }
+            val endSize = ((if (isTv) 13 else 11) * density).toInt()
+            val endIcon = androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_sync_live_edge)?.mutate()?.apply {
+                if (isTv) {
+                    androidx.core.graphics.drawable.DrawableCompat.setTintList(
+                        this,
+                        androidx.core.content.ContextCompat.getColorStateList(ctx, R.color.tv_pill_text)
+                    )
+                } else {
+                    setTint(0xD9FFFFFF.toInt())
+                }
+                setBounds(0, 0, endSize, endSize)
+            }
+            button.setBackgroundResource(bgRes)
+            button.setCompoundDrawablesRelative(dot, null, endIcon, null)
+            button.compoundDrawablePadding = ((if (isTv) 6 else 4) * density).toInt()
+            button.contentDescription = getString(R.string.seek_to_live)
+        }
+        val formatted = formatLiveLatencyLabel(latencyMs)
+        if (button.text?.toString() != formatted) {
+            button.text = formatted
+        }
+    }
+
+    /**
+     * Syncs a live stream (or VOD Adblock) back as close to the live edge as possible.
+     * Refuses to interrupt active ad breaks / Swap / Swap+ transitions and notifies the user via toast.
+     */
+    protected fun syncLiveFromUserAction(showFeedback: Boolean = true) {
+        val ctx = context ?: return
+        val exoService = playbackService as? ExoPlayerService
+        if (exoService?.isAdBreakActive() == true) {
+            if (showFeedback) {
+                com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                    ctx,
+                    R.string.sync_to_live_ad_unavailable,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return
+        }
+        seekToLivePosition()
+        if (isTvLiveTimeline()) {
+            updateTvLiveTimeline()
+        } else {
+            updateLiveLatencyPill(showDirectButton = false)
+        }
+        if (showFeedback) {
+            com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                ctx,
+                R.string.synced_to_live,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    /**
+     * Single source of truth for the tvGoLive pill across TV and Mobile:
+     * - DVR VOD or time-shifted live -> red ● DIRECT button (no duplicate with latency pill)
+     * - Live / VOD Adblock edge with PLAYER_SEEK_LIVE enabled -> clickable Style B latency pill (• 2,4 s ⏭)
+     * - Otherwise hidden cleanly (restoring TV focus if needed).
+     */
+    protected fun updateLiveLatencyPill(showDirectButton: Boolean) {
+        if (_binding == null) return
+        val ctx = context ?: return
+        with(binding.playerControls) {
+            val button = tvGoLive
+            val dvrStream = getTvDvrStream()
+            if (dvrStream != null) {
+                styleTvGoLiveButton(button)
+                button.visibility = View.VISIBLE
+                button.setOnClickListener {
+                    if (isTv) hideTooltip()
+                    (activity as? MainActivity)?.startStream(dvrStream)
+                }
+                return
+            }
+            if (showDirectButton) {
+                styleTvGoLiveButton(button)
+                button.visibility = View.VISIBLE
+                button.setOnClickListener {
+                    if (isTv) hideTooltip()
+                    syncLiveFromUserAction(showFeedback = true)
+                    if (isTv) showController() else showController(force = true)
+                }
+                return
+            }
+            val exoService = playbackService as? ExoPlayerService
+            val latencyMs = if (
+                exoService != null &&
+                exoService.type == BasePlaybackService.STREAM &&
+                ctx.prefs().getBoolean(C.PLAYER_SEEK_LIVE, false)
+            ) {
+                exoService.getLiveLatencyMs()
+            } else {
+                null
+            }
+            if (exoService != null && latencyMs != null) {
+                styleLiveLatencyPill(button, latencyMs, exoService.experimentalVodActive)
+                button.visibility = View.VISIBLE
+                button.setOnClickListener {
+                    if (isTv) hideTooltip()
+                    syncLiveFromUserAction(showFeedback = true)
+                    if (isTv) showController() else showController(force = true)
+                }
+            } else {
+                val hadButtonFocus = isTv && button.hasFocus()
+                button.visibility = View.GONE
+                if (hadButtonFocus && !(playPause.isVisible && playPause.requestFocus())) {
+                    focusAfterHiddenControl()
+                }
+            }
+        }
     }
 
     /** VOD of a live stream opened from its timeline, the end of its timeline goes back to the live. */
@@ -2831,6 +2984,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     progressBar.visibility = View.GONE
                     position.visibility = View.GONE
                     duration.visibility = View.GONE
+                    updateLiveLatencyPill(showDirectButton = false)
                     return
                 }
                 val displayEdge = exoService?.getExperimentalDisplayEdgeMs()?.takeIf { it > 0L } ?: vodEdge
@@ -2865,24 +3019,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 position.text = if (atAdFreeEdge) getString(R.string.tv_live) else DateUtils.formatElapsedTime(currentPos / 1000)
                 duration.text = DateUtils.formatElapsedTime(displayEdge / 1000)
                 syncUptimeBadgeElapsedMs(displayEdge)
-                tvGoLive?.let { button ->
-                    if (!atAdFreeEdge) {
-                        styleTvGoLiveButton(button)
-                        button.visibility = View.VISIBLE
-                        button.setOnClickListener {
-                            hideTooltip()
-                            seekToLivePosition()
-                            updateTvLiveTimeline()
-                            showController()
-                        }
-                    } else if (getTvDvrStream() == null) {
-                        val hadButtonFocus = button.hasFocus()
-                        button.visibility = View.GONE
-                        if (hadButtonFocus && !(playPause.isVisible && playPause.requestFocus())) {
-                            focusAfterHiddenControl()
-                        }
-                    }
-                }
+                updateLiveLatencyPill(showDirectButton = !atAdFreeEdge)
                 return
             }
             if (chatFragment?.isHybridReplayActive() == true) {
@@ -2895,6 +3032,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 progressBar.visibility = View.GONE
                 position.visibility = View.GONE
                 duration.visibility = View.GONE
+                updateLiveLatencyPill(showDirectButton = false)
                 return
             }
             progressBar.visibility = View.VISIBLE
@@ -2921,37 +3059,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 progressBar.setPosition(target)
                 progressBar.setBufferedPosition(uptime)
                 position.text = if (!showTimeShiftUi) getString(R.string.tv_live) else DateUtils.formatElapsedTime(target / 1000)
-                tvGoLive?.let { button ->
-                    if (showTimeShiftUi) {
-                        styleTvGoLiveButton(button)
-                        button.visibility = View.VISIBLE
-                        button.setOnClickListener {
-                            hideTooltip()
-                            seekToLivePosition()
-                            updateTvLiveTimeline()
-                            showController()
-                        }
-                    } else if (getTvDvrStream() == null) {
-                        val hadButtonFocus = button.hasFocus()
-                        button.visibility = View.GONE
-                        if (hadButtonFocus && !(playPause.isVisible && playPause.requestFocus())) {
-                            focusAfterHiddenControl()
-                        }
-                    }
-                }
+                updateLiveLatencyPill(showDirectButton = showTimeShiftUi)
             } else {
                 progressBar.setPosition(uptime)
                 progressBar.setBufferedPosition(uptime)
                 position.text = getString(R.string.tv_live)
-                tvGoLive?.let { button ->
-                    if (getTvDvrStream() == null) {
-                        val hadButtonFocus = button.hasFocus()
-                        button.visibility = View.GONE
-                        if (hadButtonFocus && !(playPause.isVisible && playPause.requestFocus())) {
-                            focusAfterHiddenControl()
-                        }
-                    }
-                }
+                updateLiveLatencyPill(showDirectButton = false)
             }
             duration.text = DateUtils.formatElapsedTime(uptime / 1000)
             syncUptimeBadgeElapsedMs(uptime)
@@ -5914,8 +6027,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     return true
                 }
                 if (playbackService?.type == BasePlaybackService.STREAM) {
-                    seekToLivePosition()
-                    updateTvLiveTimeline()
+                    syncLiveFromUserAction(showFeedback = true)
                 }
             }
             Keys.ACTION_PLAY_PAUSE -> playPause()
@@ -6332,19 +6444,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
             // the TV buttons can be hidden in the settings (player buttons)
             val prefs = requireContext().prefs()
-            tvGoLive?.let { button ->
-                val dvrStream = getTvDvrStream()
-                if (dvrStream != null) {
-                    styleTvGoLiveButton(button)
-                    button.visibility = View.VISIBLE
-                    button.setOnClickListener {
-                        hideTooltip()
-                        (activity as? MainActivity)?.startStream(dvrStream)
-                    }
-                } else if (!isExperimentalVodActive()) {
-                    button.visibility = View.GONE
-                }
-            }
+            updateLiveLatencyPill(showDirectButton = false)
             statsForNerds?.visibility = if (prefs.getBoolean(C.TV_BUTTON_STATS, true)) View.VISIBLE else View.GONE
             statsForNerds?.setOnClickListener {
                 showController(force = true)
@@ -7186,18 +7286,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val isLoggedIn = !TwitchApiHelper.getGQLHeaders(ctx, true)[C.HEADER_TOKEN].isNullOrBlank() ||
             !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
         with(binding.playerControls) {
-            tvGoLive?.let { button ->
-                val dvrStream = getTvDvrStream()
-                if (dvrStream != null) {
-                    styleTvGoLiveButton(button)
-                    button.visibility = View.VISIBLE
-                    button.setOnClickListener {
-                        (activity as? MainActivity)?.startStream(dvrStream)
-                    }
-                } else if (!isExperimentalVodActive()) {
-                    button.visibility = View.GONE
-                }
-            }
+            updateLiveLatencyPill(showDirectButton = false)
             statsForNerds?.let { btn ->
                 btn.visibility = if (prefs.getBoolean(C.TV_BUTTON_STATS, true)) View.VISIBLE else View.GONE
                 btn.setOnClickListener {

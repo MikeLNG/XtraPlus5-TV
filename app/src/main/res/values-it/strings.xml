@@ -446,7 +446,10 @@
     <string name="minimize">Minimize</string>
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
-    <string name="seek_to_live">Seek to live</string>
+    <string name="seek_to_live">Sincronizza con la diretta</string>
+    <string name="seek_to_live_summary">Mostra la latenza della diretta su un badge cliccabile per tornare il più vicino possibile alla diretta</string>
+    <string name="synced_to_live">Sincronizzato con la diretta</string>
+    <string name="sync_to_live_ad_unavailable">Non disponibile durante una pubblicità</string>
     <string name="audio_compressor">Audio compressor</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
@@ -597,7 +600,7 @@
     <string name="tv_live">LIVE</string>
     <string name="tv_stats_for_nerds">Statistiche per nerd</string>
     <string name="tv_reload">Ricarica</string>
-    <string name="tv_go_to_live">Vai alla diretta</string>
+    <string name="tv_go_to_live">Sincronizza con la diretta</string>
     <string name="tv_more">Altro</string>
     <string name="tv_aspect_ratio">Proporzioni</string>
     <string name="tv_write_message">Scrivi in chat</string>

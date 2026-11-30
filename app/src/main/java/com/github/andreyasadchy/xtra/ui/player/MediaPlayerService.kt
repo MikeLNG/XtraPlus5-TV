@@ -159,7 +159,7 @@ class MediaPlayerService : BasePlaybackService() {
                 }
 
                 override fun onSkipToNext() {
-                    if (resources.getBoolean(R.bool.isTv) && type == STREAM) return
+                    if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_NEXT)) return
                     player?.let { player ->
                         val position = player.currentPosition + fastForwardMs
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -171,6 +171,7 @@ class MediaPlayerService : BasePlaybackService() {
                 }
 
                 override fun onSkipToPrevious() {
+                    if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_PREVIOUS)) return
                     player?.let { player ->
                         val position = player.currentPosition - rewindMs
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -182,7 +183,7 @@ class MediaPlayerService : BasePlaybackService() {
                 }
 
                 override fun onFastForward() {
-                    if (resources.getBoolean(R.bool.isTv) && type == STREAM) return
+                    if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) return
                     player?.let { player ->
                         val position = player.currentPosition + fastForwardMs
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -194,6 +195,7 @@ class MediaPlayerService : BasePlaybackService() {
                 }
 
                 override fun onRewind() {
+                    if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_REWIND)) return
                     player?.let { player ->
                         val position = player.currentPosition - rewindMs
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -271,18 +273,22 @@ class MediaPlayerService : BasePlaybackService() {
                             if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_DOWN) {
                                 when (keyEvent.keyCode) {
                                     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                                        player?.let { player ->
-                                            val position = player.currentPosition - rewindMs
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                                player.seekTo(position, MediaPlayer.SEEK_CLOSEST)
-                                            } else {
-                                                player.seekTo(position.toInt())
+                                        if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_PREVIOUS)) {
+                                            false
+                                        } else {
+                                            player?.let { player ->
+                                                val position = player.currentPosition - rewindMs
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                    player.seekTo(position, MediaPlayer.SEEK_CLOSEST)
+                                                } else {
+                                                    player.seekTo(position.toInt())
+                                                }
                                             }
+                                            true
                                         }
-                                        true
                                     }
                                     KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                                        if (resources.getBoolean(R.bool.isTv) && type == STREAM) {
+                                        if (!canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_NEXT)) {
                                             false
                                         } else {
                                             player?.let { player ->
@@ -1461,11 +1467,16 @@ class MediaPlayerService : BasePlaybackService() {
                         (PlaybackState.ACTION_STOP
                                 or PlaybackState.ACTION_PAUSE
                                 or PlaybackState.ACTION_PLAY
-                                or PlaybackState.ACTION_REWIND
                                 or PlaybackState.ACTION_SET_RATING
                                 or PlaybackState.ACTION_PLAY_PAUSE
                                 or PlaybackState.ACTION_PREPARE).let {
-                            if (!isTvStream) {
+                            if (canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_REWIND)) {
+                                it or PlaybackState.ACTION_REWIND
+                            } else {
+                                it
+                            }
+                        }.let {
+                            if (canMediaSessionSeek(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) {
                                 it or PlaybackState.ACTION_FAST_FORWARD
                             } else {
                                 it
@@ -1491,6 +1502,14 @@ class MediaPlayerService : BasePlaybackService() {
                 }.build()
             )
         }
+    }
+
+    private fun canMediaSessionSeek(keyCode: Int): Boolean {
+        val isTv = resources.getBoolean(R.bool.isTv)
+        if (!isTv) return true
+        if (type == STREAM) return false
+        return com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys.customShortActionForKey(this, keyCode) == null &&
+            com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys.customLongActionForKey(this, keyCode) == null
     }
 
     private fun updateMetadata() {

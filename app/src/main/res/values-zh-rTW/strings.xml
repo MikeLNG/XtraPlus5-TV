@@ -446,7 +446,10 @@
     <string name="minimize">最小化</string>
     <string name="player_menu_settings">播放選單設定</string>
     <string name="chapters">章節</string>
-    <string name="seek_to_live">跳轉至實況</string>
+    <string name="seek_to_live">同步至直播</string>
+    <string name="seek_to_live_summary">在可點擊膠囊上顯示直播延遲，隨時跳回盡可能接近即時畫面</string>
+    <string name="synced_to_live">已同步至直播</string>
+    <string name="sync_to_live_ad_unavailable">廣告期間無法同步至直播</string>
     <string name="audio_compressor">音訊壓縮器</string>
     <string name="subtitles">字幕</string>
     <string name="chat_input_toggle">聊天輸入切換</string>
@@ -597,7 +600,7 @@
     <string name="tv_live">直播</string>
     <string name="tv_stats_for_nerds">詳細統計資料</string>
     <string name="tv_reload">重新載入</string>
-    <string name="tv_go_to_live">回到直播</string>
+    <string name="tv_go_to_live">同步至直播</string>
     <string name="tv_more">更多</string>
     <string name="tv_aspect_ratio">長寬比</string>
     <string name="tv_write_message">在聊天室發言</string>
