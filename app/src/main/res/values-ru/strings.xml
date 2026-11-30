@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">Показывать язык трансляции</string>
     <string name="show_stream_language_summary">Отображать небольшой значок кода языка на превью трансляций</string>
     <string name="tv_remote_action_scroll_chat">Прокрутка чата</string>
+    <string name="tv_remote_action_chat_qr">Чат на телефоне (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Чат на паузе · ▲▼ Прокрутка · OK Вниз · Назад Выход</string>
     <string name="tv_chat_scroll_hint_live">Чат в эфире · ▲▼ Прокрутка · Назад Выход</string>
 </resources>

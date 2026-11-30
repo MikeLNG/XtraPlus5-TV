@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">显示直播语言</string>
     <string name="show_stream_language_summary">在直播缩略图右上角显示小巧的语言代码徽章</string>
     <string name="tv_remote_action_scroll_chat">滚动聊天</string>
+    <string name="tv_remote_action_chat_qr">手机聊天 (QR)</string>
     <string name="tv_chat_scroll_hint_paused">聊天已暂停 · ▲▼ 滚动 · 确认 回到底部 · 返回 退出</string>
     <string name="tv_chat_scroll_hint_live">实时聊天 · ▲▼ 滚动 · 返回 退出</string>
 </resources>

@@ -687,8 +687,16 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                 streamLayout.visibility = View.VISIBLE
                 title.visibility = View.VISIBLE
                 title.text = stream.title?.trim()
+                offlineTitle.visibility = View.GONE
             } else {
                 title.visibility = View.GONE
+                val offlineText = if (stream?.viewerCount == null) viewModel.user.value?.broadcastTitle?.trim() else null
+                if (!offlineText.isNullOrEmpty()) {
+                    offlineTitle.visibility = View.VISIBLE
+                    offlineTitle.text = offlineText
+                } else {
+                    offlineTitle.visibility = View.GONE
+                }
             }
             if (!stream?.gameName.isNullOrBlank()) {
                 streamLayout.visibility = View.VISIBLE
@@ -750,6 +758,14 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
 
     private fun updateUserLayout(user: User) {
         with(binding) {
+            val isOffline = viewModel.stream.value?.viewerCount == null && viewModel.stream.value?.title.isNullOrBlank()
+            val offlineText = if (isOffline) user.broadcastTitle?.trim() else null
+            if (!offlineText.isNullOrEmpty()) {
+                offlineTitle.visibility = View.VISIBLE
+                offlineTitle.text = offlineText
+            } else {
+                offlineTitle.visibility = View.GONE
+            }
             if (viewModel.stream.value?.viewerCount == null && user.lastBroadcast != null) {
                 val text = user.lastBroadcast?.let {
                     Instant.parseOrNull(it)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }?.let { time ->

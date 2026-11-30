@@ -1,9 +1,11 @@
-# XtraPlus 1.4.9.3
+# XtraPlus 1.4.9.4
 
-### Improvements & Fixes
-- **Full Media Playlist Proxying for HTTP / HTTPS / SOCKS4 / SOCKS5 Stream Proxies**: Fixed an issue inherited from upstream Xtra where stream proxies only proxied `gql` and `usher` on the main player while fetching HLS media playlists (`*.playlist.ttvnw.net` / `video-weaver.*.hls.ttvnw.net`) directly from the real IP — causing Twitch to still inject ads and fall back to Swap. When *Proxy media playlist* is enabled, media playlists now go through the proxy right from stream start (across OkHttp, Cronet, and HttpEngine) while heavy video segments stay direct for full speed.
-- **Stream Proxy Reliability & Defaults**: Fixed Auto-quality fallback in the secondary proxy player, avoided retrying the same proxy if it already served an ad on the main player, enabled all three playlist/token proxy toggles by default for newly added stream proxies, and simplified the *Proxy media playlist* label across all 14 languages.
-- **Clearer Adblock Descriptions (TV & Mobile)**: Clarified that **Swap** drops to 360p with brief stream cuts during ads (1440p supported), while **Swap+** keeps the stream smooth and in **1080p** quality even during ad breaks (across all 14 languages).
+### New Features
+- **TV Remote Shortcut for Phone Chat (QR)**: Added a customizable remote shortcut action (**Phone chat (QR)**) under *Settings → Remote shortcuts* to start, open, or disconnect the Wi-Fi phone chat QR companion in one click — without needing to enable auto-start or go through the menus.
+- **Offline Channel Stream Title (TV & Mobile)**: Channel pages now display the streamer's configured broadcast title even when the channel is offline — handy for streamers who update their title to announce schedule changes or upcoming streams.
+
+### Fixes
+- **Tablet Landscape Stream Tags**: Fixed a bug on tablets using the Mobile UI where stream tags were hidden in landscape orientation (3+ columns) and stayed hidden after rotating back to portrait. Tag visibility now adapts to the actual card width in dp and refreshes immediately on rotation.
 
 ### Install
-Download the 1.4.9.3 APK below and install it over the previous version — your settings and account are kept.
+Download the 1.4.9.4 APK below and install it over the previous version — your settings and account are kept.

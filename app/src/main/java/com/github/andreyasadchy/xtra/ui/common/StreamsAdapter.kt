@@ -311,12 +311,10 @@ class StreamsAdapter(
                         languageBadge.visibility = View.GONE
                         languageBadge.setCompoundDrawablesRelative(null, null, null, null)
                     }
-                    val maxMobileTags = when {
-                        isTv -> Int.MAX_VALUE
-                        mobileCols >= 3 -> 0
-                        mobileCols == 2 -> 2
-                        else -> 4
-                    }
+                    val screenWidthDp = context.resources.configuration.screenWidthDp.takeIf { it > 0 }
+                        ?: (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
+                    val cardWidthDp = screenWidthDp / mobileCols.coerceAtLeast(1)
+                    val maxMobileTags = if (isTv) Int.MAX_VALUE else maxMobileTagsForCardWidthDp(cardWidthDp)
                     if (maxMobileTags > 0 && !item.tags.isNullOrEmpty() && context.prefs().getBoolean(C.UI_TAGS, true)) {
                         tagsLayout.removeAllViews()
                         tagsLayout.visibility = View.VISIBLE
@@ -388,6 +386,14 @@ class StreamsAdapter(
                     tvPlayingBadge?.visibility = View.GONE
                 }
             }
+        }
+    }
+
+    companion object {
+        internal fun maxMobileTagsForCardWidthDp(cardWidthDp: Int): Int = when {
+            cardWidthDp >= 260 -> 4
+            cardWidthDp >= 150 -> 2
+            else -> 0
         }
     }
 }

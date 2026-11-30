@@ -749,6 +749,12 @@ class GridRecyclerView : RecyclerView {
         val columns = getColumnsForConfiguration(newConfig)
         gridLayoutManager.spanCount = columns
         addItemDecoration(columns)
+        if (!isTv && adapter is StreamsAdapter) {
+            val count = adapter?.itemCount ?: 0
+            if (count > 0) {
+                adapter?.notifyItemRangeChanged(0, count)
+            }
+        }
     }
 
     private fun getColumnsForConfiguration(configuration: Configuration): Int {

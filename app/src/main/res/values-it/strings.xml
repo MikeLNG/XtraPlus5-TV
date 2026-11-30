@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">Mostra lingua dello stream</string>
     <string name="show_stream_language_summary">Mostra un piccolo badge lingua sulle miniature degli stream</string>
     <string name="tv_remote_action_scroll_chat">Scorri chat</string>
+    <string name="tv_remote_action_chat_qr">Chat sul telefono (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat in pausa · ▲▼ Scorri · OK Recenti · Indietro Esci</string>
     <string name="tv_chat_scroll_hint_live">Chat in diretta · ▲▼ Scorri · Indietro Esci</string>
 </resources>

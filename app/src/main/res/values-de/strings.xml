@@ -1558,6 +1558,7 @@
     <string name="show_stream_language">Stream-Sprache anzeigen</string>
     <string name="show_stream_language_summary">Kleines Sprachcode-Abzeichen auf Stream-Vorschaubildern anzeigen</string>
     <string name="tv_remote_action_scroll_chat">Chat scrollen</string>
+    <string name="tv_remote_action_chat_qr">Handy-Chat (QR)</string>
     <string name="tv_chat_scroll_hint_paused">Chat pausiert · ▲▼ Scrollen · OK Neueste · Zurück Beenden</string>
     <string name="tv_chat_scroll_hint_live">Live-Chat · ▲▼ Scrollen · Zurück Beenden</string>
 </resources>
