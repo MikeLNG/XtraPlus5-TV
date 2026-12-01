@@ -1,19 +1,13 @@
-# XtraPlus 1.4.9.8
+# XtraPlus 1.4.9.9
 
-### Performance & Memory Optimization
-- **Smoother Android TV Home Scrolling**:
-  - Replaced real-time GPU blur passes on ongoing/missing VOD thumbnails on TV Home with a pre-blurred, Coil-cached placeholder so scrolling rows with recent VODs stays smooth even on entry-level Android TV boxes.
-  - Added bounded Coil image decode sizes across TV Home avatars, stream/VOD/clip thumbnails, and category covers to reduce Bitmap RAM usage on 1.5–2 GB TV devices while keeping crisp 1080p/4K visuals.
-- **Smoother Swap+ & Live Sync Transitions**:
-  - Tuned the *Sync to live* buffer margin (4s with Swap+, 2.5s on standard HLS) and kept Swap+ shadow refreshes active through the end-of-ad handoff so catching up to live keeps extra headroom for seamless transitions.
-- **Cleaner Background VOD History Sync**:
-  - Unified mobile and settings VOD history sync calls onto the shared supervised IO coroutine scope, eliminating ad-hoc background scopes on resume and toggle changes.
-
-### Maintenance & Codebase Quality
-- **Dead Code & Compiler Warning Cleanup**:
-  - Removed obsolete legacy helpers and eliminated over 85% of Kotlin compiler warnings across the codebase with zero functional changes.
-- **Modular Codebase Structure**:
-  - Split the three largest UI modules (`MobileBottomSheets`, `TvWallpaper`, and `TvHomeScreen`) into smaller, focused files while preserving 100% of existing behavior and public APIs.
+### Android TV Performance & Stability
+- **Lower RAM Usage During Live Playback & Multi-Stream**:
+  - Trimmed in-memory wallpaper caches, released wallpaper picker preview thumbnails as soon as the customization panel closes, and added system `onTrimMemory` / `onLowMemory` handling to free unused wallpaper and emote image caches under memory pressure.
+- **Smoother Android TV Navigation & Faster Home Startup**:
+  - Prioritized above-the-fold TV Home rows (Hero, Followed Live, Continue Watching) ahead of lower off-screen rows so the top of the home screen appears faster on startup and refresh.
+  - Debounced dynamic ambiance image decoding during rapid D-pad scrolling, cached the stream language badge preference at the home screen level, bounded remaining TV icon/avatar/cover image decode sizes, and reused a shared HTTP client for recent stream thumbnail checks.
+- **Stronger Anti-Screensaver Guard During Live Streams**:
+  - Added a 30-second grace window before releasing `FLAG_KEEP_SCREEN_ON` in the TV player so brief network stalls or reconnects never trigger Android TV dimming or the screensaver mid-stream.
 
 ### Install
-Download the 1.4.9.8 APK below and install it over the previous version — your settings and account are kept.
+Download the 1.4.9.9 APK below and install it over the previous version — your settings and account are kept.
