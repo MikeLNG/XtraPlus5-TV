@@ -84,15 +84,24 @@ object MobileUi {
             0xB3FFFFFF.toInt(),
         )
 
+        val actionBarHeight = toolbar.minimumHeight.takeIf { it > 0 } ?: run {
+            val tv = android.util.TypedValue()
+            if (context.theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+                android.util.TypedValue.complexToDimensionPixelSize(tv.data, context.resources.displayMetrics)
+            } else {
+                (56 * density).toInt()
+            }
+        }
+
         val container = LinearLayout(context).apply {
             tag = BRAND_TAG
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = androidx.appcompat.widget.Toolbar.LayoutParams(
                 androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
-                androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
+                actionBarHeight,
             ).apply {
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                gravity = Gravity.START or Gravity.TOP
             }
         }
 
@@ -324,6 +333,7 @@ object MobileUi {
         primaryBadges: List<TextView?>,
         secondaryBadges: List<TextView?>,
         optionsButton: View? = null,
+        compactHiddenBadges: List<TextView?> = emptyList(),
     ) {
         val context = cardRoot.context
         if (TvUi.isTv(context)) return
@@ -459,6 +469,9 @@ object MobileUi {
                     styleBadge(tv)
                 }
             }
+        }
+        if (cols >= 2) {
+            compactHiddenBadges.forEach { it?.visibility = View.GONE }
         }
     }
 
