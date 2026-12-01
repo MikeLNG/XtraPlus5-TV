@@ -112,6 +112,7 @@
     <string name="sort_and_order">Urutan: %1$s. Order: %2$s</string>
     <string name="alphabetically">Menurut abjad</string>
     <string name="last_broadcast">Siaran terakhir</string>
+    <string name="sort_live_first">Siaran langsung dulu</string>
     <string name="order">Urutan</string>
     <string name="descending">Menurun</string>
     <string name="ascending">Naik</string>

@@ -193,7 +193,7 @@ class ChatViewModel(
 
     private fun isUserLoggedIn(): Boolean {
         return !applicationContext.tokenPrefs().getString(C.USERNAME, null).isNullOrBlank() &&
-            (!TwitchApiHelper.getGQLHeaders(applicationContext, true)[C.HEADER_TOKEN].isNullOrBlank() ||
+            (!TwitchApiHelper.getGQLAccountHeaders(applicationContext)[C.HEADER_TOKEN].isNullOrBlank() ||
                 !TwitchApiHelper.getHelixHeaders(applicationContext)[C.HEADER_TOKEN].isNullOrBlank())
     }
 
@@ -473,7 +473,7 @@ class ChatViewModel(
     private fun loadEmotes(channelId: String?, channelLogin: String?) {
         val networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
-        val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val emoteQuality = applicationContext.prefs().getString(C.CHAT_IMAGE_QUALITY, "4") ?: "4"
         val animateGifs = applicationContext.prefs().getBoolean(C.ANIMATED_EMOTES, true)
         val useWebp = applicationContext.prefs().getBoolean(C.CHAT_USE_WEBP, true)
@@ -1055,7 +1055,7 @@ class ChatViewModel(
             }
         } else {
             val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
-            val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+            val gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
             if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank() || !helixHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
                 viewModelScope.launch {
                     try {
@@ -1144,7 +1144,7 @@ class ChatViewModel(
         channelId: String?,
         channelLogin: String,
     ) {
-        val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val tryGql = useGQLRecentMessages && !gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()
         if (!tryGql && recentMessagesUrl.isNullOrBlank()) return
 
@@ -1819,7 +1819,7 @@ class ChatViewModel(
         ownUserId = applicationContext.tokenPrefs().getString(C.USER_ID, null)
         ownUserLogin = applicationContext.tokenPrefs().getString(C.USERNAME, null)
         activeChannelLogin = channelLogin
-        val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
         val networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
         val enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false)
@@ -3840,7 +3840,7 @@ class ChatViewModel(
             if (!videoId.isNullOrBlank()) {
                 chatReplayManager = ChatReplayManager(
                     networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true),
+                    gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
                     graphQLRepository = graphQLRepository,
                     json = json,
                     enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
@@ -3886,7 +3886,7 @@ class ChatViewModel(
         hybridReplayVideoId = videoId
         chatReplayManager = ChatReplayManager(
             networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-            gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true),
+            gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
             graphQLRepository = graphQLRepository,
             json = json,
             enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),

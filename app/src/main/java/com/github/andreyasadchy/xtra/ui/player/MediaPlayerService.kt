@@ -1892,6 +1892,13 @@ class MediaPlayerService : BasePlaybackService() {
                                 xtraModule.dbWriteScope.launch {
                                     xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
                                 }
+                                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                    context = this,
+                                    xtraModule = xtraModule,
+                                    videoId = videoId,
+                                    positionMs = currentPosition,
+                                    force = true,
+                                )
                             }
                         }
                         OFFLINE_VIDEO -> {
@@ -1958,6 +1965,14 @@ class MediaPlayerService : BasePlaybackService() {
                                     xtraModule.dbWriteScope.launch {
                                         xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
                                     }
+                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
+                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                        context = this,
+                                        xtraModule = xtraModule,
+                                        videoId = videoId,
+                                        positionMs = currentPosition,
+                                        force = paused,
+                                    )
                                 }
                             }
                             OFFLINE_VIDEO -> {

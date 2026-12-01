@@ -193,11 +193,9 @@ class VideosAdapter(
                         }
                         true
                     }
-                    // TV: a video without picture yet ("?" of Twitch): the avatar of the streamer, over its blurred copy
+                    // Video without picture yet ("?" of Twitch): streamer avatar over a pre-blurred copy
+                    // Pre-blurring via Coil avoids Android 12+ RenderEffect bleed past the 16:9 ImageView bounds
                     val missing = thumbnailAvatar != null && com.github.andreyasadchy.xtra.ui.tv.TvVideoThumbnail.isMissing(item.thumbnailURL)
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                        thumbnail.setRenderEffect(if (missing && item.channelImage != null) android.graphics.RenderEffect.createBlurEffect(40f, 40f, android.graphics.Shader.TileMode.CLAMP) else null)
-                    }
                     thumbnail.alpha = if (missing) 0.55f else 1f
                     thumbnailAvatar?.visibility = if (missing && item.channelImage != null) View.VISIBLE else View.GONE
                     if (missing && item.channelImage != null) {
@@ -214,6 +212,9 @@ class VideosAdapter(
                     fragment.requireContext().imageLoader.enqueue(
                         ImageRequest.Builder(fragment.requireContext()).apply {
                             data(if (missing) item.channelImage else item.thumbnail)
+                            if (missing && item.channelImage != null) {
+                                transformations(com.github.andreyasadchy.xtra.ui.view.TvCards.BlurTransformation)
+                            }
                             if (isTv) size(480, 270)
                             if (!isTv) diskCachePolicy(CachePolicy.DISABLED)
                             crossfade(!isTv)
@@ -358,6 +359,7 @@ class VideosAdapter(
                             primaryBadges = listOf(duration, subOnlyBadge),
                             secondaryBadges = listOf(views, date, type),
                             optionsButton = options,
+                            compactHiddenBadges = listOf(type),
                         )
                     }
                     options.setOnClickListener { it ->

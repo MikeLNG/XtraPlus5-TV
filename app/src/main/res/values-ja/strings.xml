@@ -114,6 +114,7 @@
     <string name="time_followed">フォロー日</string>
     <string name="alphabetically">アルファベット順</string>
     <string name="last_broadcast">前回の配信</string>
+    <string name="sort_live_first">ライブを優先</string>
     <string name="order">順序</string>
     <string name="descending">降順</string>
     <string name="ascending">昇順</string>

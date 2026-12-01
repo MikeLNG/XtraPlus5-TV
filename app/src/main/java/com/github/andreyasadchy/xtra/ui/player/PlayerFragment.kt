@@ -1111,7 +1111,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelLogin,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                     TwitchApiHelper.getHelixHeaders(requireContext()),
                 )
                 when (playbackService?.type) {
@@ -1288,7 +1288,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
                 if (playbackService?.type == BasePlaybackService.STREAM) {
                     if (!requireContext().tokenPrefs().getString(C.USERNAME, null).isNullOrBlank() &&
-                        (!TwitchApiHelper.getGQLHeaders(requireContext(), true)[C.HEADER_TOKEN].isNullOrBlank() ||
+                        (!TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
                                 !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank())
                     ) {
                         if (requireContext().prefs().getBoolean(C.PLAYER_CHAT_BAR_TOGGLE, false) && !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) && !isTv) {
@@ -1639,8 +1639,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                                 playbackService?.channelId,
                                                 setting,
                                                 requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                                TwitchApiHelper.getGQLHeaders(requireContext(), true),
-                                                requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                                TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                                                TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                             )
                                         }
                                         .show()
@@ -1655,8 +1655,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                         !requireContext().prefs().getBoolean(C.UI_ACTIVATE_NOTIFICATIONS_WHEN_FOLLOWING, true),
                                         playbackService?.createdAt,
                                         requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                        TwitchApiHelper.getGQLHeaders(requireContext(), true),
-                                        requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                        TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                                        TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                     )
                                 }
                             }
@@ -3546,7 +3546,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val video = try {
             (requireContext().applicationContext as com.github.andreyasadchy.xtra.XtraApp).xtraModule.graphQLRepository.loadQueryUserVideos(
                 requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                 null,
                 login,
                 com.github.andreyasadchy.xtra.graphql.type.VideoSort.TIME,
@@ -6572,7 +6572,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
             ensurePlayerLiveEventsLoaded()
             syncTvPollsPredictionsButton()
-            val isLoggedIn = !TwitchApiHelper.getGQLHeaders(requireContext(), true)[C.HEADER_TOKEN].isNullOrBlank() ||
+            val isLoggedIn = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
                     !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
             if (playbackService?.type == BasePlaybackService.STREAM && isLoggedIn && !prefs.getBoolean(C.CHAT_DISABLE, false) && prefs.getBoolean(C.TV_BUTTON_CHAT_MESSAGE, true)) {
                 chatMessage?.visibility = View.VISIBLE
@@ -7317,7 +7317,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private fun setupMobileExtraControls() {
         val ctx = context ?: return
         val prefs = ctx.prefs()
-        val isLoggedIn = !TwitchApiHelper.getGQLHeaders(ctx, true)[C.HEADER_TOKEN].isNullOrBlank() ||
+        val isLoggedIn = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank() ||
             !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
         with(binding.playerControls) {
             updateLiveLatencyPill(showDirectButton = false)
@@ -7541,7 +7541,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val app = ctx as? com.github.andreyasadchy.xtra.XtraApp ?: return
         tvLiveEventsLookupJob = viewLifecycleOwner.lifecycleScope.launch {
             val netLib = ctx.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
-            val headers = TwitchApiHelper.getGQLHeaders(ctx, true)
+            val headers = TwitchApiHelper.getGQLAccountHeaders(ctx)
             val loaded = app.xtraModule.graphQLRepository.loadActivePollAndPrediction(netLib, headers, clogin)
             if (tvLiveEventsLookupKey != key) return@launch
             if (loaded.poll != null && tvActivePoll.value == null) {
@@ -10178,7 +10178,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelLogin,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                     TwitchApiHelper.getHelixHeaders(requireContext()),
                 )
             }
@@ -10191,7 +10191,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelLogin,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                     TwitchApiHelper.getHelixHeaders(requireContext()),
                 )
                 if (!videoId.isNullOrBlank() && (isTv || requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true) || requireContext().prefs().getBoolean(C.PLAYER_MENU_GAMES, false))) {
@@ -10211,7 +10211,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelLogin,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                     TwitchApiHelper.getHelixHeaders(requireContext()),
                 )
             }
@@ -10226,8 +10226,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     !requireContext().prefs().getBoolean(C.UI_ACTIVATE_NOTIFICATIONS_WHEN_FOLLOWING, true),
                     playbackService?.createdAt,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                    false,
                 )
             }
             "unfollow" -> {
@@ -10236,8 +10236,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelId,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLHeaders(requireContext(), true),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                    false,
                 )
             }
         }

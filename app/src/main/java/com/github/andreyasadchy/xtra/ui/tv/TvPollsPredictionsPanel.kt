@@ -137,14 +137,14 @@ object TvPollsPredictionsPanel {
             val userId = remember { context.tokenPrefs().getString(C.USER_ID, null)?.takeIf { it.isNotBlank() } }
             val isLoggedIn = remember {
                 !userId.isNullOrBlank() && (
-                    !TwitchApiHelper.getGQLHeaders(context, true)[C.HEADER_TOKEN].isNullOrBlank() ||
+                    !TwitchApiHelper.getGQLAccountHeaders(context)[C.HEADER_TOKEN].isNullOrBlank() ||
                         !TwitchApiHelper.getHelixHeaders(context)[C.HEADER_TOKEN].isNullOrBlank()
                     )
             }
 
             LaunchedEffect(channelLogin, hasPrediction) {
                 if (isLoggedIn && !channelLogin.isNullOrBlank()) {
-                    val headers = TwitchApiHelper.getGQLHeaders(context, true)
+                    val headers = TwitchApiHelper.getGQLAccountHeaders(context)
                     val store = repo.loadChannelPointsStore(networkLibrary, headers, channelLogin)
                     if (store != null) {
                         balance = store.balance
@@ -317,7 +317,7 @@ object TvPollsPredictionsPanel {
                                     val cId = choice.id ?: return@PollChoiceRow
                                     busy = true
                                     scope.launch {
-                                        val headers = TwitchApiHelper.getGQLHeaders(context, true)
+                                        val headers = TwitchApiHelper.getGQLAccountHeaders(context)
                                         val res = repo.voteInPoll(
                                             networkLibrary = networkLibrary,
                                             headers = headers,
@@ -497,7 +497,7 @@ object TvPollsPredictionsPanel {
                                     val oId = outcome.id ?: return@PredictionOutcomeRow
                                     busy = true
                                     scope.launch {
-                                        val headers = TwitchApiHelper.getGQLHeaders(context, true)
+                                        val headers = TwitchApiHelper.getGQLAccountHeaders(context)
                                         val res = repo.makePrediction(
                                             networkLibrary = networkLibrary,
                                             headers = headers,

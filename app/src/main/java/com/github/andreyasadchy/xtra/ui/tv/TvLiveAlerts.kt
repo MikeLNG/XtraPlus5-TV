@@ -134,7 +134,7 @@ class TvLiveAlerts(private val activity: MainActivity, private val container: Vi
             (FollowedStreamsDataSource(
                 userId = activity.tokenPrefs().getString(C.USER_ID, null),
                 localChannelFollowsRepository = module.localChannelFollowsRepository,
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(activity, true),
+                gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(activity),
                 graphQLRepository = module.graphQLRepository,
                 helixHeaders = TwitchApiHelper.getHelixHeaders(activity),
                 helixRepository = module.helixRepository,
