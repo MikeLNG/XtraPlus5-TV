@@ -210,4 +210,24 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
             }
         }.build()
     }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {
+            val aggressive = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+            com.github.andreyasadchy.xtra.ui.tv.TvWallpaper.trimMemory(aggressive = aggressive)
+            runCatching { com.bumptech.glide.Glide.get(this).trimMemory(level) }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        @Suppress("DEPRECATION")
+        super.onLowMemory()
+        com.github.andreyasadchy.xtra.ui.tv.TvWallpaper.trimMemory(aggressive = true)
+        runCatching { com.bumptech.glide.Glide.get(this).clearMemory() }
+    }
 }
