@@ -423,7 +423,7 @@ internal fun StreamCard(
                     )
                 }
                 // optional stream language badge at the top right (disabled by default)
-                if (playbackContext.prefs().getBoolean(C.TV_SHOW_STREAM_LANGUAGE, false)) {
+                if (LocalHomeCardSignals.current.showStreamLanguage) {
                     stream.displayLanguageCode?.let { langCode ->
                         val flagSpec = com.github.andreyasadchy.xtra.ui.common.StreamLanguageBadge.flagSpec(langCode)
                         Row(
