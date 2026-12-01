@@ -163,8 +163,8 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
                                             args.gameId,
                                             setting,
                                             requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                            TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                                            requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                            TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                                            TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                         )
                                     }
                                     .show()
@@ -176,9 +176,9 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
                                     setting,
                                     requireContext().filesDir.path,
                                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
+                                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
                                     TwitchApiHelper.getHelixHeaders(requireContext()),
-                                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                    TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                 )
                             }
                         }
@@ -527,9 +527,9 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().filesDir.path,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
                     TwitchApiHelper.getHelixHeaders(requireContext()),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    false,
                 )
             }
             "unfollow" -> {
@@ -537,8 +537,8 @@ class GamePagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, Integ
                     args.gameId,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                    false,
                 )
             }
         }

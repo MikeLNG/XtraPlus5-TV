@@ -1639,8 +1639,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                                 playbackService?.channelId,
                                                 setting,
                                                 requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                                TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                                                requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                                TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                                                TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                             )
                                         }
                                         .show()
@@ -1655,8 +1655,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                         !requireContext().prefs().getBoolean(C.UI_ACTIVATE_NOTIFICATIONS_WHEN_FOLLOWING, true),
                                         playbackService?.createdAt,
                                         requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                        TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                                        requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                                        TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                                        TwitchApiHelper.shouldUseIntegrityForAccountMutation(requireContext()),
                                     )
                                 }
                             }
@@ -10226,8 +10226,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     !requireContext().prefs().getBoolean(C.UI_ACTIVATE_NOTIFICATIONS_WHEN_FOLLOWING, true),
                     playbackService?.createdAt,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                    false,
                 )
             }
             "unfollow" -> {
@@ -10236,8 +10236,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     playbackService?.channelId,
                     requireContext().prefs().getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0,
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    TwitchApiHelper.getGQLAccountHeaders(requireContext()),
-                    requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    TwitchApiHelper.getGQLAccountMutationHeaders(requireContext()),
+                    false,
                 )
             }
         }

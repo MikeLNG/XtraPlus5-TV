@@ -68,7 +68,7 @@ object TvFollow {
         return try {
             if (useAccount(context, channelId)) {
                 val networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP)
-                val headers = TwitchApiHelper.getGQLAccountHeaders(context)
+                val headers = TwitchApiHelper.getGQLAccountMutationHeaders(context)
                 val err = if (follow) {
                     module.graphQLRepository.loadFollowUser(
                         networkLibrary,
@@ -177,7 +177,7 @@ object TvFollow {
         return try {
             if (follow) {
                 if (useAccountForGame(appContext)) {
-                    val headers = TwitchApiHelper.getGQLAccountHeaders(appContext)
+                    val headers = TwitchApiHelper.getGQLAccountMutationHeaders(appContext)
                     val err = module.graphQLRepository.loadFollowGame(networkLibrary, headers, gameId)
                         .errors?.firstOrNull()?.message
                     if (!err.isNullOrBlank()) {
@@ -240,7 +240,7 @@ object TvFollow {
                     hadLocal = true
                 }
                 if (useAccountForGame(appContext)) {
-                    val headers = TwitchApiHelper.getGQLAccountHeaders(appContext)
+                    val headers = TwitchApiHelper.getGQLAccountMutationHeaders(appContext)
                     val err = module.graphQLRepository.loadUnfollowGame(networkLibrary, headers, gameId)
                         .errors?.firstOrNull()?.message
                     if (!err.isNullOrBlank() && !hadLocal) {

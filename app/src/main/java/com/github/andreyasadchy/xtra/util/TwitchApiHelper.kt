@@ -263,6 +263,59 @@ object TwitchApiHelper {
         return if (!gql[C.HEADER_TOKEN].isNullOrBlank()) gql else getGQLWebHeaders(context, true)
     }
 
+    /**
+     * True when account write mutations (follow/unfollow/notifications) should recover from
+     * `failed integrity check` via [com.github.andreyasadchy.xtra.ui.common.IntegrityDialog]:
+     * either the user manually enabled integrity, or they are logged in on mobile exclusively
+     * with a web token (no Android code-login token), where Twitch requires Client-Integrity
+     * for follow/notification mutations.
+     */
+    fun shouldUseIntegrityForAccountMutation(context: Context): Boolean {
+        if (context.prefs().getBoolean(C.ENABLE_INTEGRITY, false)) return true
+        if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(context)) return false
+        val hasCodeToken = !context.tokenPrefs().getString(C.GQL_TOKEN2, null).isNullOrBlank()
+        val hasWebToken = !context.tokenPrefs().getString(C.GQL_TOKEN_WEB, null).isNullOrBlank()
+        return !hasCodeToken && hasWebToken
+    }
+
+    /**
+     * Headers for authenticated GQL write mutations (follow/unfollow/notifications).
+     * Keeps code-login untouched; for web-only logins, overlays any cached non-expired
+     * Client-Integrity headers onto the web auth headers without altering normal read queries.
+     */
+    fun getGQLAccountMutationHeaders(context: Context): Map<String, String> {
+        val base = getGQLAccountHeaders(context)
+        if (!shouldUseIntegrityForAccountMutation(context)) return base
+        val prefs = context.tokenPrefs()
+        val expiration = prefs.getLong(C.INTEGRITY_EXPIRATION, 0L)
+        val rawHeaders = prefs.getString(C.GQL_HEADERS, null)
+        if (rawHeaders.isNullOrBlank() || (expiration > 0L && System.currentTimeMillis() >= expiration)) {
+            return base
+        }
+        return try {
+            val json = JSONObject(rawHeaders)
+            val merged = base.toMutableMap()
+            json.keys().forEach { key ->
+                val value = json.optString(key)
+                if (value.isNotBlank() && !value.equals("undefined", true)) {
+                    val normalizedKey = when {
+                        key.equals(C.HEADER_TOKEN, true) -> C.HEADER_TOKEN
+                        key.equals(C.HEADER_CLIENT_ID, true) -> C.HEADER_CLIENT_ID
+                        else -> key
+                    }
+                    merged.keys.removeAll { it.equals(normalizedKey, true) }
+                    merged[normalizedKey] = value
+                }
+            }
+            if (merged[C.HEADER_TOKEN].isNullOrBlank()) {
+                base[C.HEADER_TOKEN]?.let { merged[C.HEADER_TOKEN] = it }
+            }
+            merged
+        } catch (_: Exception) {
+            base
+        }
+    }
+
     fun getGQLRecommendationHeaders(context: Context): Map<String, String> {
         val base = getGQLAccountHeaders(context)
         val headers = base.toMutableMap()
