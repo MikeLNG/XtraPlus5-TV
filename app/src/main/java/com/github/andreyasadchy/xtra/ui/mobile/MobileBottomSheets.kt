@@ -2688,6 +2688,7 @@ object MobileBottomSheets {
         activity: MainActivity,
         onOpenCurrentLoginMethods: () -> Unit,
         onAddAnotherAccount: () -> Unit,
+        onCodeLoginForCurrentAccount: (() -> Unit)? = null,
     ) {
         com.github.andreyasadchy.xtra.ui.tv.TvAccounts.syncCurrentFromPrefs(activity)
         MobileUi.ensureAccountAvatarLoaded(activity)
@@ -2994,7 +2995,24 @@ object MobileBottomSheets {
                         }
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    val needsCodeToken = activeKey != null && !guestActive &&
+                        activity.tokenPrefs().getString(C.GQL_TOKEN2, null).isNullOrBlank()
+                    if (needsCodeToken && onCodeLoginForCurrentAccount != null) {
+                        Spacer(Modifier.height(14.dp))
+                        OutlinedButton(
+                            onClick = {
+                                dismiss()
+                                onCodeLoginForCurrentAccount()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Text(activity.getString(R.string.tv_login_code_title))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    } else {
+                        Spacer(Modifier.height(14.dp))
+                    }
                     Button(
                         onClick = {
                             dismiss()

@@ -2777,6 +2777,12 @@ class MainActivity : AppCompatActivity() {
                 pendingAddAccountPreviousKey = com.github.andreyasadchy.xtra.ui.tv.TvAccounts.prepareAddAccount(this)
                 loginResultLauncher?.launch(Intent(this, LoginActivity::class.java))
             },
+            onCodeLoginForCurrentAccount = {
+                pendingAddAccountPreviousKey = null
+                loginResultLauncher?.launch(
+                    Intent(this, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_CODE_ONLY, true)
+                )
+            },
         )
     }
 
