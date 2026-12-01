@@ -2407,6 +2407,26 @@ object TvShadowAdblock {
             } else {
                 ensureRefreshLoop(appCtx, state)
             }
+        } else {
+            val inShadowCooldown = synchronized(state.lock) {
+                state.window.activeSourceId?.startsWith("shadow@") == true &&
+                    (state.window.consecutiveCleanPrimary + 1) < CLEAN_STREAK_TO_RETURN
+            }
+            if (inShadowCooldown && state.shadowVariantUrl != null) {
+                val now = SystemClock.elapsedRealtime()
+                val lastContentEndMs = synchronized(state.lock) { state.window.lastServedEndMs }
+                val shadowLastPdtMs = state.shadowParsed?.segments?.lastOrNull()?.pdtMs
+                val shadowLagsLiveEdge = lastContentEndMs != null &&
+                    shadowLastPdtMs != null &&
+                    shadowLastPdtMs < lastContentEndMs - 500L
+                val needsFastRefresh = (now - state.shadowFetchedAtMs) >= SHADOW_STALE_ON_AD_MS ||
+                    (shadowLagsLiveEdge && (now - state.shadowFetchedAtMs) >= 200L)
+                if (needsFastRefresh) {
+                    runBlocking {
+                        refreshShadowVariantNow(appCtx, state)
+                    }
+                }
+            }
         }
 
         val result = synchronized(state.lock) {
