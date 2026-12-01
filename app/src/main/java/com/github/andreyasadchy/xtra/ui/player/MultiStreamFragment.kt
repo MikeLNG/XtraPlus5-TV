@@ -246,7 +246,7 @@ class MultiStreamFragment : Fragment() {
         com.github.andreyasadchy.xtra.ui.tv.TvDim.addListener(dimListener)
         com.github.andreyasadchy.xtra.ui.tv.TvDim.apply(root)
         // 2 streams: both chats at once, once the screen is laid out
-        root.post { if (view != null) showBothChats() }
+        root.post { if (isAdded) showBothChats() }
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutTiles() }
         root.post {
             layoutTiles()
@@ -1468,7 +1468,7 @@ class MultiStreamFragment : Fragment() {
                 ).data?.users?.firstOrNull()
             }.getOrNull()
             if (!user?.id.isNullOrBlank()) {
-                channelId = user!!.id
+                channelId = user.id
                 tile.resolvedChannelId = channelId
             }
         }
@@ -1676,7 +1676,7 @@ class MultiStreamFragment : Fragment() {
         }
         dialog.setOnDismissListener {
             if (prevHostSoftInputMode != null) {
-                hostWindow?.setSoftInputMode(prevHostSoftInputMode)
+                hostWindow.setSoftInputMode(prevHostSoftInputMode)
             }
         }
     }

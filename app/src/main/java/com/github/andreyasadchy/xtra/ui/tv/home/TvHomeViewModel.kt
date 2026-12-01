@@ -643,15 +643,15 @@ class TvHomeViewModel(
                             channelId = user.id,
                             channelLogin = login,
                             channelName = user.displayName ?: login,
-                            channelImageURL = user.profileImageURL?.toString(),
+                            channelImageURL = user.profileImageURL,
                             gameId = st.game?.id,
                             gameSlug = st.game?.slug,
                             gameName = st.game?.displayName,
                             title = st.broadcaster?.broadcastSettings?.title,
-                            thumbnailURL = st.previewImageURL?.toString(),
+                            thumbnailURL = st.previewImageURL,
                             createdAt = st.createdAt?.toString(),
                             viewerCount = st.viewersCount,
-                            tags = st.freeformTags?.mapNotNull { it?.name },
+                            tags = st.freeformTags?.mapNotNull { it.name },
                             language = st.broadcaster?.broadcastSettings?.language,
                         )
                     }
@@ -705,22 +705,22 @@ class TvHomeViewModel(
                 .data?.users?.forEach { user ->
                     val login = user?.login ?: return@forEach
                     val lower = login.lowercase()
-                    metaUpdates[lower] = Triple(user.id, user.displayName, user.profileImageURL?.toString())
+                    metaUpdates[lower] = Triple(user.id, user.displayName, user.profileImageURL)
                     val st = user.stream ?: return@forEach
                     liveByLogin[lower] = Stream(
                         id = st.id,
                         channelId = user.id,
                         channelLogin = login,
                         channelName = user.displayName ?: login,
-                        channelImageURL = user.profileImageURL?.toString(),
+                        channelImageURL = user.profileImageURL,
                         gameId = st.game?.id,
                         gameSlug = st.game?.slug,
                         gameName = st.game?.displayName,
                         title = st.broadcaster?.broadcastSettings?.title,
-                        thumbnailURL = st.previewImageURL?.toString(),
+                        thumbnailURL = st.previewImageURL,
                         createdAt = st.createdAt?.toString(),
                         viewerCount = st.viewersCount,
-                        tags = st.freeformTags?.mapNotNull { it?.name },
+                        tags = st.freeformTags?.mapNotNull { it.name },
                         language = st.broadcaster?.broadcastSettings?.language,
                     )
                 }

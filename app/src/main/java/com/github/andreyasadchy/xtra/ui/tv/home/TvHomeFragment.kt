@@ -144,7 +144,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             onStreamFocused = { stream ->
                 schedulePreview(stream)
                 stream?.let { s ->
-                    context?.let { ctx ->
+                    context.let { ctx ->
                         com.github.andreyasadchy.xtra.ui.tv.TvAmbient.updateFromItem(ctx, s, viewLifecycleOwner.lifecycleScope)
                     }
                 }
@@ -152,7 +152,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             onStreamCardFocus = { owner, stream, focused ->
                 if (focused) {
                     schedulePreview(stream, muted = false, owner = owner)
-                    context?.let { ctx ->
+                    context.let { ctx ->
                         com.github.andreyasadchy.xtra.ui.tv.TvAmbient.updateFromItem(ctx, stream, viewLifecycleOwner.lifecycleScope)
                     }
                 } else if (scheduledOwner === owner && !scheduledMuted) {
@@ -166,7 +166,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             },
             onPictureFocused = { item ->
                 // the other cards of the home (videos, clips, categories): the same dynamic ambiance as the streams
-                context?.let { ctx -> com.github.andreyasadchy.xtra.ui.tv.TvAmbient.updateFromItem(ctx, item, viewLifecycleOwner.lifecycleScope) }
+                context.let { ctx -> com.github.andreyasadchy.xtra.ui.tv.TvAmbient.updateFromItem(ctx, item, viewLifecycleOwner.lifecycleScope) }
             },
             onHeroUnfocused = {
                 // only the video of the banner: the focus may already be on a card, with its own preview
@@ -177,7 +177,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             onHeroFocused = { stream ->
                 // the stream plays in the banner while it has the focus, always without sound
                 schedulePreview(stream, muted = true, owner = heroPreviewOwner)
-                context?.let { ctx ->
+                context.let { ctx ->
                     com.github.andreyasadchy.xtra.ui.tv.TvAmbient.updateFromItem(ctx, stream, viewLifecycleOwner.lifecycleScope)
                 }
             },
@@ -303,7 +303,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                     if (wait > 0L) kotlinx.coroutines.delay(wait)
                     homeRefreshing.value = false
                     homeSweep.intValue++
-                    context?.let { com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(it, R.string.tv_refreshed, android.widget.Toast.LENGTH_SHORT).show() }
+                    context.let { com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(it, R.string.tv_refreshed, android.widget.Toast.LENGTH_SHORT).show() }
                 } else {
                     homeRefreshing.value = false
                 }
@@ -312,7 +312,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         viewLifecycleOwner.lifecycleScope.launch {
             // a video watched in the mini player over the home comes in "Continue watching" right away
             com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.changes.collect {
-                context?.let { resumeItems.value = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.list(it) }
+                context.let { resumeItems.value = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.list(it) }
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {

@@ -314,7 +314,7 @@ object TvPollsPredictionsPanel {
                                         TvToast.makeText(context, R.string.tv_prediction_not_enough_points, Toast.LENGTH_SHORT).show()
                                         return@PollChoiceRow
                                     }
-                                    val cId = choice.id ?: return@PollChoiceRow
+                                    val cId = choice.id
                                     busy = true
                                     scope.launch {
                                         val headers = TwitchApiHelper.getGQLAccountHeaders(context)

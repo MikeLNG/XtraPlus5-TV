@@ -1847,8 +1847,8 @@ class ExoPlayerService : BasePlaybackService() {
                     val proxyPort = streamProxy?.port
                     val proxyUser = streamProxy?.username
                     val proxyPassword = streamProxy?.password
-                    val proxyMultivariantPlaylist = streamProxy?.proxyMultivariantPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
-                    val proxyMainMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
+                    val proxyMultivariantPlaylist = streamProxy?.proxyMultivariantPlaylist == true && !proxyHost.isNullOrBlank()
+                    val proxyMainMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank()
                     mainPlayerProxiesMediaPlaylist = proxyMainMediaPlaylist
                     com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.clearActiveState()
                     val useShadowAdblock = TvExperimentalAdblock.isSwapPlusEnabled(this@ExoPlayerService) &&
@@ -1856,6 +1856,7 @@ class ExoPlayerService : BasePlaybackService() {
                         !useStreamProxy &&
                         !proxyMultivariantPlaylist &&
                         !proxyMainMediaPlaylist
+                    swapPlusActiveForStream = useShadowAdblock
                     if (useShadowAdblock) {
                         com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.onChannelNavigated(
                             this@ExoPlayerService,
@@ -2722,7 +2723,7 @@ class ExoPlayerService : BasePlaybackService() {
         playlist.tags.forEach { tag ->
             if (tag.startsWith("#EXT-X-DATERANGE") && tag.contains("stitched", true)) {
                 val start = Regex("START-DATE=\"([^\"]+)\"").find(tag)?.groupValues?.get(1)?.let { kotlin.time.Instant.parseOrNull(it)?.toEpochMilliseconds() }
-                if (currentId == null || (start != null && (currentStart == null || start > currentStart!!))) {
+                if (currentId == null || (start != null && (currentStart == null || start > currentStart))) {
                     currentId = Regex("(?<![A-Z-])ID=\"([^\"]+)\"").find(tag)?.groupValues?.get(1) ?: tag
                     currentStart = start
                     currentDuration = Regex("(?<![A-Z-])DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
@@ -3122,7 +3123,7 @@ class ExoPlayerService : BasePlaybackService() {
                 val proxyPort = streamProxy?.port
                 val proxyUser = streamProxy?.username
                 val proxyPassword = streamProxy?.password
-                val proxyMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
+                val proxyMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank()
                 player.setMediaSource(
                     HlsMediaSource.Factory(
                         DefaultDataSource.Factory(
@@ -3543,6 +3544,7 @@ class ExoPlayerService : BasePlaybackService() {
      */
     @Volatile
     private var shadowAdActive: Boolean = false
+    private var swapPlusActiveForStream: Boolean = false
 
     fun getAdblockInfo(): AdblockInfo? {
         if (type != STREAM) return null
@@ -4001,6 +4003,7 @@ class ExoPlayerService : BasePlaybackService() {
         experimentalVodCreatedAtMs = null
         experimentalVodBaseDir = null
         shadowAdActive = false
+        swapPlusActiveForStream = false
         com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.clearActiveState()
         clearLivePauseState()
         // the main player stops first: while the ad blocker replaced an ad, it still played the ad behind (no picture,
@@ -4692,6 +4695,7 @@ class ExoPlayerService : BasePlaybackService() {
             bufferedPosMs = p.bufferedPosition.coerceAtLeast(0L),
             windowDurationMs = windowDur,
             prefetchMs = prefetchDurationMs(p),
+            swapPlusActive = swapPlusActiveForStream,
         )
         if (targetPos != null) {
             lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
@@ -5850,6 +5854,7 @@ class ExoPlayerService : BasePlaybackService() {
         swapPlusForceH264ForStream = false
         swapPlusEmbedFallbackToSite = false
         shadowAdActive = false
+        swapPlusActiveForStream = false
         com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.clearActiveState()
         com.github.andreyasadchy.xtra.ui.tv.TvShadowAdblock.stopAll()
     }
@@ -6049,9 +6054,10 @@ class ExoPlayerService : BasePlaybackService() {
 
         private const val LIVE_SYNC_MIN_GAIN_MS = 1_500L
         private const val VOD_ADBLOCK_SYNC_MARGIN_MS = 18_000L
-        private const val LIVE_HLS_TAIL_SAFETY_MS = 1_500L
-        private const val LIVE_HLS_BUFFERED_TAIL_MS = 800L
-        private const val LIVE_HLS_MAX_TIP_MARGIN_MS = 1_000L
+        private const val LIVE_HLS_TAIL_SAFETY_MS = 2_500L
+        private const val LIVE_HLS_BUFFERED_TAIL_MS = 1_500L
+        private const val LIVE_HLS_MAX_TIP_MARGIN_MS = 2_000L
+        private const val LIVE_HLS_SWAP_PLUS_SAFETY_MS = 4_000L
 
         /**
          * Returns a strictly-forward seek target inside an ongoing VOD Adblock playlist
@@ -6068,22 +6074,26 @@ class ExoPlayerService : BasePlaybackService() {
         }
 
         /**
-         * Returns a strictly-forward seek target at the tightest playable edge of a live HLS window
-         * (accounting for Twitch prefetch tags and already-buffered RAM), or `null` when playback is
-         * already within `1.5s` of the playable live edge (avoiding useless rebuffering / latency increase).
+         * Returns a strictly-forward seek target at the safest tight edge of a live HLS window
+         * (accounting for Twitch prefetch tags, already-buffered RAM, and extra Swap+ headroom),
+         * or `null` when playback is already within `1.5s` of the safe live edge.
          */
         internal fun computeForwardLiveHlsTargetMs(
             currentPosMs: Long,
             bufferedPosMs: Long,
             windowDurationMs: Long,
             prefetchMs: Long,
+            swapPlusActive: Boolean = false,
         ): Long? {
             if (windowDurationMs <= 0L) return null
             val safeCurrent = currentPosMs.coerceAtLeast(0L)
-            val maxAllowedTip = (windowDurationMs - LIVE_HLS_MAX_TIP_MARGIN_MS).coerceAtLeast(0L)
+            val tailSafety = if (swapPlusActive) LIVE_HLS_SWAP_PLUS_SAFETY_MS else LIVE_HLS_TAIL_SAFETY_MS
+            val bufferedTail = if (swapPlusActive) LIVE_HLS_SWAP_PLUS_SAFETY_MS else LIVE_HLS_BUFFERED_TAIL_MS
+            val maxTipMargin = if (swapPlusActive) LIVE_HLS_SWAP_PLUS_SAFETY_MS else LIVE_HLS_MAX_TIP_MARGIN_MS
+            val maxAllowedTip = (windowDurationMs - maxTipMargin).coerceAtLeast(0L)
             val publishedTip = (windowDurationMs - prefetchMs.coerceAtLeast(0L)).coerceAtLeast(0L)
-            val playlistEdge = (publishedTip - LIVE_HLS_TAIL_SAFETY_MS).coerceAtLeast(0L)
-            val bufferedEdge = (bufferedPosMs.coerceAtLeast(0L) - LIVE_HLS_BUFFERED_TAIL_MS)
+            val playlistEdge = (publishedTip - tailSafety).coerceAtLeast(0L)
+            val bufferedEdge = (bufferedPosMs.coerceAtLeast(0L) - bufferedTail)
                 .coerceAtLeast(0L)
                 .coerceAtMost(maxAllowedTip)
             val target = maxOf(playlistEdge, bufferedEdge).coerceAtMost(maxAllowedTip)

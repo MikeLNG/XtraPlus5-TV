@@ -439,7 +439,7 @@ class MainActivity : AppCompatActivity() {
             }, true)
         } else {
             com.github.andreyasadchy.xtra.ui.mobile.MobileAccent.applyScreenAmbient(binding.root)
-            (binding.navBar as? com.google.android.material.navigation.NavigationBarView)?.let {
+            binding.navBar.let {
                 com.github.andreyasadchy.xtra.ui.mobile.MobileAccent.applyBottomNavTint(it)
             }
             supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
@@ -995,13 +995,11 @@ class MainActivity : AppCompatActivity() {
         restorePlayerFragment()
         if (isTv) {
             updateTvMenuAccount()
-        } else if (com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.isEnabled(this)) {
-            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitch(
-                    context = this@MainActivity,
-                    xtraModule = (application as XtraApp).xtraModule,
-                )
-            }
+        } else {
+            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitchAsync(
+                context = this,
+                xtraModule = (application as XtraApp).xtraModule,
+            )
         }
         if (!isTvPlayerOverContent()) {
             refreshVisibleScreensIfStale(60_000L)
@@ -1885,7 +1883,7 @@ class MainActivity : AppCompatActivity() {
             child = view
             view = view.parent as? View
         }
-        val grid = view as? com.github.andreyasadchy.xtra.ui.view.GridRecyclerView
+        val grid = view
         val position = if (grid != null && child != null) grid.getChildAdapterPosition(child) else RecyclerView.NO_POSITION
         tvFocusedGrid = grid
         val span = grid?.columnCount ?: 1
@@ -3658,48 +3656,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             runCatching { navController.navigate(R.id.searchPagerFragment) }
         }
-    }
-
-    private fun openExternalSearch(query: String?, autoPlayLiveMatch: Boolean) {
-        if (autoPlayLiveMatch && !query.isNullOrBlank()) {
-            val clean = query.trim()
-            val norm = clean.lowercase().replace(" ", "")
-            lifecycleScope.launch {
-                val matched = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        val app = application as XtraApp
-                        val ds = com.github.andreyasadchy.xtra.repository.datasource.SearchStreamsDataSource(
-                            query = clean,
-                            gqlHeaders = TwitchApiHelper.getGQLHeaders(this@MainActivity),
-                            graphQLRepository = app.xtraModule.graphQLRepository,
-                            helixHeaders = TwitchApiHelper.getHelixHeaders(this@MainActivity),
-                            helixRepository = app.xtraModule.helixRepository,
-                            enableIntegrity = prefs.getBoolean(C.ENABLE_INTEGRITY, false),
-                            networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                        )
-                        val res = ds.load(androidx.paging.PagingSource.LoadParams.Refresh(null, 8, false))
-                        val list = (res as? androidx.paging.PagingSource.LoadResult.Page)?.data.orEmpty()
-                        list.firstOrNull { s ->
-                            s.channelLogin?.lowercase() == norm ||
-                                s.channelName?.lowercase()?.replace(" ", "") == norm
-                        } ?: list.firstOrNull { s ->
-                            s.channelLogin?.lowercase()?.startsWith(norm) == true ||
-                                s.channelName?.lowercase()?.replace(" ", "")?.startsWith(norm) == true
-                        }
-                    }.getOrNull()
-                }
-                if (matched != null && !matched.channelLogin.isNullOrBlank()) {
-                    if (tvMultiStreamShown) {
-                        closeMultiStream()
-                    }
-                    startStream(matched, peekHud = true)
-                } else {
-                    openSearchTabWithQuery(clean)
-                }
-            }
-            return
-        }
-        openSearchTabWithQuery(query)
     }
 
     fun startStream(stream: Stream, queue: List<Stream>? = null, queueSource: (() -> androidx.paging.PagingSource<Int, Stream>)? = null, peekHud: Boolean = false) {
