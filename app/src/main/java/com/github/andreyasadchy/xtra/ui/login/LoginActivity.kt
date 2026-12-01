@@ -906,17 +906,19 @@ class LoginActivity : AppCompatActivity() {
                     com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(this@LoginActivity, R.string.connection_error, Toast.LENGTH_LONG).show()
                 }
             }
-            codeText.visibility = View.VISIBLE
-            copyCode.visibility = View.VISIBLE
-            copyCode.setOnClickListener {
+            val copyUserCode = {
                 if (userCode != null) {
                     val clipboardManager = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     clipboardManager.setPrimaryClip(ClipData.newPlainText("code", userCode))
                     com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(this@LoginActivity, R.string.mobile_copied_clipboard, Toast.LENGTH_SHORT).show()
                 }
             }
+            codeText.visibility = View.VISIBLE
+            copyCode.visibility = View.VISIBLE
+            copyCode.setOnClickListener { copyUserCode() }
             openUrl.visibility = View.VISIBLE
             openUrl.setOnClickListener {
+                copyUserCode()
                 try {
                     val intent = Intent(Intent.ACTION_VIEW, "https://www.twitch.tv/activate".toUri()).apply {
                         addCategory(Intent.CATEGORY_BROWSABLE)
@@ -992,6 +994,18 @@ class LoginActivity : AppCompatActivity() {
                 havingTrouble.isFocusable = false
                 havingTrouble.text = getString(R.string.tv_login_code_help)
                 next.requestFocus()
+            } else {
+                val d = resources.displayMetrics.density
+                codeText.textSize = 34f
+                codeText.setTypeface(null, android.graphics.Typeface.BOLD)
+                codeText.letterSpacing = 0.14f
+                havingTrouble.visibility = View.VISIBLE
+                havingTrouble.isClickable = false
+                havingTrouble.isFocusable = false
+                havingTrouble.background = null
+                havingTrouble.textSize = 14f
+                havingTrouble.setPadding((24 * d).toInt(), (12 * d).toInt(), (24 * d).toInt(), (20 * d).toInt())
+                havingTrouble.text = getString(R.string.external_tv_login_message)
             }
             codeJob?.cancel()
             codeJob = lifecycleScope.launch {
