@@ -13,9 +13,11 @@ One single APK adapts automatically to your device — bringing a dedicated remo
 
 ## Download
 
-Get the latest APK from the [Releases](https://github.com/razeNFR/XtraPlus/releases/latest) page.
+> **Android TV / Fire TV quick install (Downloader app):** enter code **`8750269`** (`aftv.news/8750269`) to always download the latest XtraPlus APK automatically.
 
-- **On Android TV**: install via the **Downloader** app (or any file manager) and allow installing unknown apps, or from a computer with `adb install XtraPlus.apk`.
+Or grab the APK directly from the [Releases](https://github.com/razeNFR/XtraPlus/releases/latest) page:
+
+- **On Android TV**: open the **Downloader** app and enter code **`8750269`** (allow installing unknown apps when prompted), or install from a computer with `adb install XtraPlus-latest.apk`.
 - **On Mobile**: download and open the APK directly on your phone or tablet.
 - **Note**: **XtraPlus** keeps its own package ID (`com.github.razenfr.xtratv`), so it installs alongside the original Xtra and upgrades seamlessly over previous Xtra TV versions without losing your accounts or settings. If an uncertified Android TV box opens in mobile mode (or vice-versa), you can switch manually in **Settings → Interface → Interface mode**.
 
