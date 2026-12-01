@@ -203,15 +203,21 @@ class FollowedChannelsDataSource(
                 }
             }
             LoadResult.Page(
-                data = if (liveFirst) liveFirst(sorted) else sorted,
+                data = applyLiveStatusAndSort(sorted),
                 prevKey = null,
                 nextKey = result?.nextKey
             )
         }
     }
 
-    /** TV: the followed channels live (from the live follows of the account) first, then the favorites, then the rest. */
-    private suspend fun liveFirst(sorted: List<User>): List<User> {
+    /**
+     * Enriches followed channels with live status (game + viewer count) across ALL sorts so the red ring
+     * and LIVE badge always appear. When [liveFirst] is true:
+     * - desc: live channels first (favorites, then viewers desc), then offline channels (favorites first).
+     * - asc: exact inverse — offline channels first, then live channels at the bottom (viewers asc).
+     * When [liveFirst] is false: preserves the requested sort order (last broadcast / A-Z / followed date).
+     */
+    private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
         val favoriteIndex = { login: String? -> favorites.indexOf(login).takeIf { it >= 0 } ?: Int.MAX_VALUE }
         val live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             try {
@@ -237,7 +243,36 @@ class FollowedChannelsDataSource(
                 emptyList()
             }
         } else emptyList()
+        if (!liveFirst) {
+            liveIds = emptySet()
+            if (live.isEmpty()) return sorted
+            val liveById = live.associateBy { it.id }
+            return sorted.map { user ->
+                val liveInfo = liveById[user.id]
+                if (liveInfo != null) {
+                    User(
+                        id = user.id,
+                        login = user.login,
+                        name = user.name,
+                        profileImageURL = user.profileImageURL ?: liveInfo.profileImageURL,
+                        lastBroadcast = user.lastBroadcast,
+                        followedAt = user.followedAt,
+                        accountFollow = user.accountFollow,
+                        localFollow = user.localFollow,
+                        liveGame = liveInfo.liveGame,
+                        liveViewers = liveInfo.liveViewers,
+                    )
+                } else {
+                    user
+                }
+            }
+        }
         liveIds = live.mapNotNull { it.id }.toSet()
+        if (order == "asc") {
+            val liveAsc = live.sortedWith(compareBy<User> { it.liveViewers ?: 0 }.thenByDescending { favoriteIndex(it.login) })
+            val restAsc = sorted.filter { it.id !in liveIds }
+            return restAsc + liveAsc
+        }
         val liveSorted = live.sortedWith(compareBy<User> { favoriteIndex(it.login) }.thenByDescending { it.liveViewers ?: 0 })
         // a stable sort: the favorites first in their order, the others keep the order of the sort
         val rest = sorted.filter { it.id !in liveIds }.sortedBy { favoriteIndex(it.login) }

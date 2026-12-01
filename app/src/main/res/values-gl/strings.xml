@@ -114,6 +114,7 @@
     <string name="time_followed">Tempo seguindo</string>
     <string name="alphabetically">Alfabeticamente</string>
     <string name="last_broadcast">Última transmisión</string>
+    <string name="sort_live_first">En directo primeiro</string>
     <string name="order">Orde</string>
     <string name="descending">Descendente</string>
     <string name="ascending">Ascendente</string>

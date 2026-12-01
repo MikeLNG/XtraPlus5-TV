@@ -114,6 +114,7 @@
     <string name="time_followed">关注的时间</string>
     <string name="alphabetically">字母顺序</string>
     <string name="last_broadcast">上一次直播</string>
+    <string name="sort_live_first">直播优先</string>
     <string name="order">排序</string>
     <string name="descending">递增</string>
     <string name="ascending">递减</string>

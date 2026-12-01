@@ -179,7 +179,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 val isLive = args.getBoolean(KEY_IS_LIVE)
                 val accountLogin = requireContext().tokenPrefs().getString(C.USERNAME, null)
                 val isLoggedIn = !accountLogin.isNullOrBlank() &&
-                        (!TwitchApiHelper.getGQLHeaders(requireContext(), true)[C.HEADER_TOKEN].isNullOrBlank() ||
+                        (!TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
                                 !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank())
                 val chatUrl = args.getString(KEY_CHAT_URL)
                 if (isLive || (args.getString(KEY_VIDEO_ID) != null && args.getInt(KEY_START_TIME) != -1) || chatUrl != null) {
@@ -1340,7 +1340,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         val ctx = context ?: return false
         if (com.github.andreyasadchy.xtra.ui.tv.TvAccounts.isGuestMode(ctx)) return false
         val hasUser = !ctx.tokenPrefs().getString(C.USERNAME, null).isNullOrBlank()
-        val hasToken = !TwitchApiHelper.getGQLHeaders(ctx, true)[C.HEADER_TOKEN].isNullOrBlank() ||
+        val hasToken = !TwitchApiHelper.getGQLAccountHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank() ||
             !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
         return hasUser && hasToken
     }
@@ -1476,7 +1476,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                     message = text,
                     replyId = replyId,
                     networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                    gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(requireContext()),
                     helixHeaders = TwitchApiHelper.getHelixHeaders(requireContext()),
                     accountId = requireContext().tokenPrefs().getString(C.USER_ID, null),
                     channelId = requireArguments().getString(KEY_CHANNEL_ID) ?: viewModel.resolvedChannelId,

@@ -114,6 +114,7 @@
     <string name="time_followed">Дата подписки</string>
     <string name="alphabetically">По алфавиту</string>
     <string name="last_broadcast">Последний эфир</string>
+    <string name="sort_live_first">Сначала в эфире</string>
     <string name="order">Порядок</string>
     <string name="descending">По убыванию</string>
     <string name="ascending">По возрастанию</string>

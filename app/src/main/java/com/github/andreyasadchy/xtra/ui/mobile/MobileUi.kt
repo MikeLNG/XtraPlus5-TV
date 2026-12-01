@@ -123,6 +123,7 @@ object MobileUi {
             setTypeface(null, Typeface.BOLD)
             setTextColor(onSurface)
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         textColumn.addView(brandTitle)
 
@@ -132,6 +133,8 @@ object MobileUi {
             textSize = 11.5f
             setTextColor(secondary)
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = (170 * density).toInt()
             visibility = if (subtitle.isNullOrBlank()) View.GONE else View.VISIBLE
         }
         textColumn.addView(subtitleView)
@@ -139,6 +142,9 @@ object MobileUi {
         container.addView(iconView)
         container.addView(textColumn)
 
+        if (toolbar.navigationIcon != null) {
+            toolbar.contentInsetStartWithNavigation = 0
+        }
         toolbar.title = null
         toolbar.addView(container)
     }

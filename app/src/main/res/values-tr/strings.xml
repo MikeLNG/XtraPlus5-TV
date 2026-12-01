@@ -115,6 +115,7 @@
     <string name="time_followed">Takip süresi</string>
     <string name="alphabetically">Alfabetik</string>
     <string name="last_broadcast">Son yayın</string>
+    <string name="sort_live_first">Önce canlı yayınlar</string>
     <string name="order">Düzen</string>
     <string name="descending">Azalan</string>
     <string name="ascending">Artan</string>

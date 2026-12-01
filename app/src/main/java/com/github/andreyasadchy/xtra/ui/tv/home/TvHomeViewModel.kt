@@ -259,7 +259,7 @@ class TvHomeViewModel(
                             loadPage(
                                 FollowedGamesDataSource(
                                     localGameFollowsRepository = localGameFollowsRepository,
-                                    gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true),
+                                    gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
                                     graphQLRepository = graphQLRepository,
                                     enableIntegrity = prefs.getBoolean(C.ENABLE_INTEGRITY, false),
                                     networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
@@ -296,7 +296,7 @@ class TvHomeViewModel(
         val networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP)
         val enableIntegrity = prefs.getBoolean(C.ENABLE_INTEGRITY, false)
         val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext)
-        val gqlAccountHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val gqlAccountHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
         refreshing.value = true
         val jobs = mutableListOf<Job>()
@@ -693,7 +693,7 @@ class TvHomeViewModel(
         val prefs = applicationContext.prefs()
         val networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP)
         val headers = TwitchApiHelper.getGQLHeaders(applicationContext)
-        val accountHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
+        val accountHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext)
         val unfollowedOnly = com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.filterMode(applicationContext) ==
             com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.FILTER_UNFOLLOWED
 
@@ -775,7 +775,7 @@ class TvHomeViewModel(
         return FollowedStreamsDataSource(
             userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
             localChannelFollowsRepository = localChannelFollowsRepository,
-            gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true),
+            gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
             graphQLRepository = graphQLRepository,
             helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
             helixRepository = helixRepository,
