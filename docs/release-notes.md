@@ -12,8 +12,6 @@
   - Removed obsolete legacy helpers and eliminated over 85% of Kotlin compiler warnings across the codebase with zero functional changes.
 - **Modular Codebase Structure**:
   - Split the three largest UI modules (`MobileBottomSheets`, `TvWallpaper`, and `TvHomeScreen`) into smaller, focused files while preserving 100% of existing behavior and public APIs.
-- **Expanded Automated Test Coverage**:
-  - Added unit tests covering all *Following → Channels* sort modes (including *Live first* ascending/descending, favorites ordering, and live metadata enrichment) as well as Twitch VOD history live-recording and session filters.
 
 ### Install
 Download the 1.4.9.8 APK below and install it over the previous version — your settings and account are kept.
