@@ -995,13 +995,11 @@ class MainActivity : AppCompatActivity() {
         restorePlayerFragment()
         if (isTv) {
             updateTvMenuAccount()
-        } else if (com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.isEnabled(this)) {
-            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitch(
-                    context = this@MainActivity,
-                    xtraModule = (application as XtraApp).xtraModule,
-                )
-            }
+        } else {
+            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitchAsync(
+                context = this,
+                xtraModule = (application as XtraApp).xtraModule,
+            )
         }
         if (!isTvPlayerOverContent()) {
             refreshVisibleScreensIfStale(60_000L)

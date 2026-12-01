@@ -448,6 +448,15 @@ object TvVodHistorySync {
         }
     }
 
+    /** Fire-and-forget wrapper running [pullFromTwitch] on the internal supervised IO scope. */
+    fun pullFromTwitchAsync(context: Context, xtraModule: XtraModule, force: Boolean = false) {
+        val appCtx = context.applicationContext
+        if (!isEnabled(appCtx)) return
+        syncScope.launch {
+            pullFromTwitch(appCtx, xtraModule, force)
+        }
+    }
+
     /**
      * Pulls the last viewed VODs from the Twitch account and merges them into [TvResumeHistory] and Room [VideoPosition].
      */

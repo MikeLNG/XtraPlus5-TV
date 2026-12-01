@@ -1094,14 +1094,11 @@ class SettingsActivity : AppCompatActivity() {
                 findPreference<SwitchPreferenceCompat>(C.TV_SYNC_VOD_HISTORY)?.setOnPreferenceChangeListener { _, newValue ->
                     if (newValue == true) {
                         val appCtx = requireContext().applicationContext
-                        val xtraModule = (appCtx as com.github.andreyasadchy.xtra.XtraApp).xtraModule
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitch(
-                                context = appCtx,
-                                xtraModule = xtraModule,
-                                force = true,
-                            )
-                        }
+                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitchAsync(
+                            context = appCtx,
+                            xtraModule = (appCtx as com.github.andreyasadchy.xtra.XtraApp).xtraModule,
+                            force = true,
+                        )
                     }
                     true
                 }

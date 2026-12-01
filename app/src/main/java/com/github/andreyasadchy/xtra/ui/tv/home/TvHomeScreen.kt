@@ -56,7 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.blur
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -1301,7 +1302,7 @@ private fun HeroBanner(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
-                    model = stream.channelImage,
+                    model = rememberSizedImageRequest(stream.channelImage, 96, 96),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -1904,7 +1905,7 @@ private fun MultiStreamRow(
 @Composable
 private fun MultiStreamTileThumb(stream: Stream, modifier: Modifier) {
     AsyncImage(
-        model = com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")),
+        model = rememberSizedImageRequest(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")), 480, 270),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier.background(Color(0xFF26252C)),
@@ -2069,7 +2070,7 @@ private fun MultiStreamCard(
                     ) {
                         avatars.forEachIndexed { idx, s ->
                             AsyncImage(
-                                model = s.channelImage,
+                                model = rememberSizedImageRequest(s.channelImage, 96, 96),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -2290,7 +2291,7 @@ private fun OfflineChannelCard(
                         .border(1.dp, Color(0x28FFFFFF), CircleShape)
                 ) {
                     AsyncImage(
-                        model = user.profileImage,
+                        model = rememberSizedImageRequest(user.profileImage, 160, 160),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -2452,7 +2453,7 @@ private fun RecentChannelCard(
                             .background(Color(0xFF26252C))
                     ) {
                         AsyncImage(
-                            model = item.avatarUrl,
+                            model = rememberSizedImageRequest(item.avatarUrl, 160, 160),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
@@ -2791,7 +2792,7 @@ private fun StreamCard(
                 AsyncImage(
                     // smaller thumbnails than the 1280x720 of the lists, the cards are small
                     // the minute is in the address (TvThumbnails): the newest thumbnail of Twitch, loaded again each minute
-                    model = com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")),
+                    model = rememberSizedImageRequest(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")), 480, 270),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -2957,7 +2958,7 @@ private fun StreamCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AsyncImage(
-                    model = stream.channelImage,
+                    model = rememberSizedImageRequest(stream.channelImage, 96, 96),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -3165,15 +3166,38 @@ private fun VideoRow(
     }
 }
 
+@Composable
+internal fun rememberSizedImageRequest(data: Any?, width: Int, height: Int): Any? {
+    if (data == null) return null
+    val ctx = LocalContext.current
+    return remember(ctx, data, width, height) {
+        ImageRequest.Builder(ctx)
+            .data(data)
+            .size(width, height)
+            .build()
+    }
+}
+
+@Composable
+internal fun rememberBlurredImageRequest(url: String): ImageRequest {
+    val ctx = LocalContext.current
+    return remember(ctx, url) {
+        ImageRequest.Builder(ctx)
+            .data(url)
+            .transformations(com.github.andreyasadchy.xtra.ui.view.TvCards.BlurTransformation)
+            .build()
+    }
+}
+
 /**
  * The picture of a video; a video without one yet (Twitch gives a "?" while it records or is processed): the avatar of
  * the streamer in the middle, over a blurred copy of it.
  */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.VideoThumbnail(thumbnail: String?, channelImage: String?) {
+internal fun androidx.compose.foundation.layout.BoxScope.VideoThumbnail(thumbnail: String?, channelImage: String?) {
     if (!com.github.andreyasadchy.xtra.ui.tv.TvVideoThumbnail.isMissing(thumbnail)) {
         AsyncImage(
-            model = thumbnail,
+            model = rememberSizedImageRequest(thumbnail, 480, 270),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -3182,16 +3206,16 @@ private fun androidx.compose.foundation.layout.BoxScope.VideoThumbnail(thumbnail
     }
     if (channelImage != null) {
         AsyncImage(
-            model = channelImage,
+            model = rememberBlurredImageRequest(channelImage),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(28.dp).graphicsLayer { alpha = 0.55f }
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f }
         )
     }
     Box(Modifier.fillMaxSize().background(Color(0x59000000)))
     if (channelImage != null) {
         AsyncImage(
-            model = channelImage,
+            model = rememberSizedImageRequest(channelImage, 128, 128),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.align(Alignment.Center).fillMaxHeight(0.5f).aspectRatio(1f).clip(CircleShape)
@@ -3409,7 +3433,7 @@ private fun ResumeCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AsyncImage(
-                    model = item.channelImage,
+                    model = rememberSizedImageRequest(item.channelImage, 96, 96),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -3700,7 +3724,7 @@ private fun ClipCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AsyncImage(
-                    model = clip.channelImage,
+                    model = rememberSizedImageRequest(clip.channelImage, 96, 96),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -3759,7 +3783,7 @@ private fun GameCard(
                     .background(Color(0xFF222129))
             ) {
                 AsyncImage(
-                    model = game.boxArt,
+                    model = rememberSizedImageRequest(game.boxArt, 270, 360),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
