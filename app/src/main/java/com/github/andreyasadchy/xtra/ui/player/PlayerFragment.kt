@@ -7370,6 +7370,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
+    /** Timestamp (elapsedRealtime) when the TV player was last playing or loading; guards against screensaver on brief stalls. */
+    private var tvLastPlayingOrLoadingAtMs: Long = 0L
+
     /** Every second: ad blocker status, quality badge, frame rate of the display. */
     private val tvHudTicker = object : Runnable {
         override fun run() {
@@ -7377,11 +7380,14 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 return
             }
             if (isTv) {
-                // the TV never goes to sleep while a stream plays, whichever player shows it
+                // the TV never goes to sleep while a stream plays, whichever player shows it;
+                // keep a 30s grace window so a brief stall or reconnect cannot trigger the TV screensaver.
                 activity?.window?.let { window ->
+                    val nowElapsed = android.os.SystemClock.elapsedRealtime()
                     if (isPlayingOrLoading()) {
+                        tvLastPlayingOrLoadingAtMs = nowElapsed
                         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    } else {
+                    } else if (tvLastPlayingOrLoadingAtMs == 0L || nowElapsed - tvLastPlayingOrLoadingAtMs >= 30_000L) {
                         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
                 }
@@ -10357,6 +10363,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         dpadPendingLongAction = null
         _binding?.root?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(hudFocusListener)
         if (isTv) {
+            tvLastPlayingOrLoadingAtMs = 0L
             activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         expArchiveLookupJob?.cancel()

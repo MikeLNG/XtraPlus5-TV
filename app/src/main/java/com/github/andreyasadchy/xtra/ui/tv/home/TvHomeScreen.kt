@@ -208,6 +208,7 @@ internal class HomeCardSignals(
     val coStreamCount: (String?, String?) -> Int = { _, _ -> 0 },
     val isVerticalScrolling: () -> Boolean = { false },
     val cardZoom: () -> Boolean = { false },
+    val showStreamLanguage: Boolean = false,
 )
 
 internal val LocalHomeCardSignals = androidx.compose.runtime.staticCompositionLocalOf { HomeCardSignals() }
@@ -267,7 +268,12 @@ fun TvHomeScreen(
     }
     val playbackState = com.github.andreyasadchy.xtra.ui.tv.TvPlaybackState.state.collectAsState()
     val coStreamVersionState = com.github.andreyasadchy.xtra.ui.tv.TvCoStreamCache.version.collectAsState()
-    val cardSignals = remember(listState, actions) {
+    val signalsContext = androidx.compose.ui.platform.LocalContext.current
+    val resumeTickVal = actions.resumeTick()
+    val showStreamLanguage = remember(signalsContext, resumeTickVal) {
+        signalsContext.prefs().getBoolean(com.github.andreyasadchy.xtra.util.C.TV_SHOW_STREAM_LANGUAGE, false)
+    }
+    val cardSignals = remember(listState, actions, showStreamLanguage) {
         HomeCardSignals(
             isFavorite = { login -> !login.isNullOrBlank() && favoriteLoginsState.value.contains(login.lowercase()) },
             playbackBadge = { ctx, login ->
@@ -278,6 +284,7 @@ fun TvHomeScreen(
             },
             isVerticalScrolling = { listState.isScrollInProgress },
             cardZoom = { actions.cardZoom },
+            showStreamLanguage = showStreamLanguage,
         )
     }
     val hasHero = hero != null

@@ -754,7 +754,7 @@ private fun AccountEntry(
             Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                 if (name != null && image != null) {
                     coil3.compose.AsyncImage(
-                        model = image,
+                        model = com.github.andreyasadchy.xtra.ui.tv.home.rememberSizedImageRequest(image, 128, 128),
                         contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier
@@ -874,7 +874,7 @@ private fun NowPlayingBar(
                 Box(Modifier.size(30.dp)) {
                     if (!playing.image.isNullOrBlank() && !playing.audioOnly) {
                         coil3.compose.AsyncImage(
-                            model = playing.image,
+                            model = com.github.andreyasadchy.xtra.ui.tv.home.rememberSizedImageRequest(playing.image, 128, 128),
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier

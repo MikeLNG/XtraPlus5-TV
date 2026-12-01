@@ -396,6 +396,7 @@ class TvHomeViewModel(
 
         if (TvHomeRows.ROW_FOLLOWED_GAMES in activeSet) {
             jobs += viewModelScope.launch {
+                kotlinx.coroutines.delay(250L)
                 followedGames.value = com.github.andreyasadchy.xtra.ui.tv.TvBlacklist.filterGames(
                     loadPage(
                         FollowedGamesDataSource(
@@ -414,7 +415,7 @@ class TvHomeViewModel(
 
         if (TvHomeRows.ROW_OFFLINE_CHANNELS in activeSet) {
             jobs += viewModelScope.launch {
-                followedJob?.join()
+                if (followedJob != null) followedJob.join() else kotlinx.coroutines.delay(250L)
                 val liveIds = followed.value.orEmpty().mapNotNull { it.channelId }.toSet()
                 val liveLogins = followed.value.orEmpty().mapNotNull { it.channelLogin?.lowercase() }.toSet()
                 val source = FollowedChannelsDataSource(
@@ -457,6 +458,7 @@ class TvHomeViewModel(
         val languages = activeEntries.mapNotNull { TvHomeRows.parseLanguage(it.id) }.distinct()
         if (languages.isNotEmpty()) {
             jobs += viewModelScope.launch {
+                kotlinx.coroutines.delay(250L)
                 languageRows.value = languages.map { language ->
                     async { language to loadStreamPages(createLanguageSource(language)) }
                 }.map { it.await() }.filter { it.second.isNotEmpty() }.toMap()
@@ -468,6 +470,7 @@ class TvHomeViewModel(
         val categories = activeEntries.mapNotNull { TvHomeRows.parseCategory(it.id) }
         if (categories.isNotEmpty()) {
             jobs += viewModelScope.launch {
+                kotlinx.coroutines.delay(250L)
                 categoryRows.value = categories.map { spec ->
                     async { spec.id to loadStreamPages(createCategorySource(spec)) }
                 }.map { it.await() }.filter { it.second.isNotEmpty() }.toMap()
@@ -496,6 +499,7 @@ class TvHomeViewModel(
 
         if (TvHomeRows.ROW_GAMES in activeSet) {
             jobs += viewModelScope.launch {
+                kotlinx.coroutines.delay(250L)
                 games.value = loadPage(
                     GamesDataSource(
                         tags = null,

@@ -56,6 +56,22 @@ object TvThumbnails {
         return url.substringAfter("live_user_").substringBefore('?').substringBeforeLast('-').lowercase().takeIf { it.isNotBlank() }
     }
 
+    @Volatile
+    private var noRedirectClientPair: Pair<OkHttpClient, OkHttpClient>? = null
+
+    private fun noRedirectClient(base: OkHttpClient): OkHttpClient {
+        noRedirectClientPair?.let { (cachedBase, derived) ->
+            if (cachedBase === base) return derived
+        }
+        val derived = base.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .callTimeout(2, TimeUnit.SECONDS)
+            .build()
+        noRedirectClientPair = base to derived
+        return derived
+    }
+
     /**
      * Twitch sends a stream without a thumbnail yet to its grey picture ("404_preview"): asked without following the
      * redirection. Kept two minutes. Only for a stream known to have started less than 12 minutes ago.
@@ -69,7 +85,7 @@ object TvThumbnails {
         }
         val placeholder = withContext(Dispatchers.IO) {
             try {
-                client.newBuilder().followRedirects(false).followSslRedirects(false).callTimeout(2, TimeUnit.SECONDS).build()
+                noRedirectClient(client)
                     .newCall(Request.Builder().url(url).head().build()).executeAsync().use { response ->
                         response.isRedirect && response.header("Location")?.contains("404_preview") == true
                     }

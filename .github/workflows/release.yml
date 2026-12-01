@@ -49,6 +49,7 @@ jobs:
       run: |
         tag="${{ steps.version.outputs.tag }}"
         cp app/build/outputs/apk/release/app-release.apk "XtraPlus-${tag#v}.apk"
+        cp app/build/outputs/apk/release/app-release.apk "XtraPlus-latest.apk"
     - name: Publish the release
       if: steps.version.outputs.publish == 'true'
       uses: softprops/action-gh-release@v2
