@@ -189,19 +189,7 @@ class FollowedChannelsDataSource(
                     }
                 }
             }
-            val sorted = if (order == "asc") {
-                when (sort) {
-                    "created_at" -> list.sortedWith(compareBy(nullsLast()) { it.followedAt })
-                    "login" -> list.sortedWith(compareBy(nullsLast()) { it.login })
-                    else -> list.sortedWith(compareBy(nullsLast()) { it.lastBroadcast })
-                }
-            } else {
-                when (sort) {
-                    "created_at" -> list.sortedWith(compareByDescending(nullsFirst()) { it.followedAt })
-                    "login" -> list.sortedWith(compareByDescending(nullsFirst()) { it.login })
-                    else -> list.sortedWith(compareByDescending(nullsFirst()) { it.lastBroadcast })
-                }
-            }
+            val sorted = sortBase(list, sort, order)
             LoadResult.Page(
                 data = applyLiveStatusAndSort(sorted),
                 prevKey = null,
@@ -218,7 +206,6 @@ class FollowedChannelsDataSource(
      * When [liveFirst] is false: preserves the requested sort order (last broadcast / A-Z / followed date).
      */
     private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
-        val favoriteIndex = { login: String? -> favorites.indexOf(login).takeIf { it >= 0 } ?: Int.MAX_VALUE }
         val live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             try {
                 graphQLRepository.loadQueryUserFollowedStreams(networkLibrary, gqlHeaders, 100, null)
@@ -243,40 +230,75 @@ class FollowedChannelsDataSource(
                 emptyList()
             }
         } else emptyList()
-        if (!liveFirst) {
-            liveIds = emptySet()
-            if (live.isEmpty()) return sorted
-            val liveById = live.associateBy { it.id }
-            return sorted.map { user ->
-                val liveInfo = liveById[user.id]
-                if (liveInfo != null) {
-                    User(
-                        id = user.id,
-                        login = user.login,
-                        name = user.name,
-                        profileImageURL = user.profileImageURL ?: liveInfo.profileImageURL,
-                        lastBroadcast = user.lastBroadcast,
-                        followedAt = user.followedAt,
-                        accountFollow = user.accountFollow,
-                        localFollow = user.localFollow,
-                        liveGame = liveInfo.liveGame,
-                        liveViewers = liveInfo.liveViewers,
-                    )
-                } else {
-                    user
+        liveIds = if (liveFirst) live.mapNotNull { it.id }.toSet() else emptySet()
+        return mergeLiveAndSort(
+            sorted = sorted,
+            live = live,
+            liveFirst = liveFirst,
+            order = order,
+            favorites = favorites,
+        )
+    }
+
+    companion object {
+        internal fun sortBase(list: List<User>, sort: String, order: String): List<User> {
+            return if (order == "asc") {
+                when (sort) {
+                    "created_at" -> list.sortedWith(compareBy(nullsLast()) { it.followedAt })
+                    "login" -> list.sortedWith(compareBy(nullsLast()) { it.login })
+                    else -> list.sortedWith(compareBy(nullsLast()) { it.lastBroadcast })
+                }
+            } else {
+                when (sort) {
+                    "created_at" -> list.sortedWith(compareByDescending(nullsFirst()) { it.followedAt })
+                    "login" -> list.sortedWith(compareByDescending(nullsFirst()) { it.login })
+                    else -> list.sortedWith(compareByDescending(nullsFirst()) { it.lastBroadcast })
                 }
             }
         }
-        liveIds = live.mapNotNull { it.id }.toSet()
-        if (order == "asc") {
-            val liveAsc = live.sortedWith(compareBy<User> { it.liveViewers ?: 0 }.thenByDescending { favoriteIndex(it.login) })
-            val restAsc = sorted.filter { it.id !in liveIds }
-            return restAsc + liveAsc
+
+        internal fun mergeLiveAndSort(
+            sorted: List<User>,
+            live: List<User>,
+            liveFirst: Boolean,
+            order: String,
+            favorites: List<String>,
+        ): List<User> {
+            val favoriteIndex = { login: String? -> favorites.indexOf(login).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+            if (!liveFirst) {
+                if (live.isEmpty()) return sorted
+                val liveById = live.associateBy { it.id }
+                return sorted.map { user ->
+                    val liveInfo = liveById[user.id]
+                    if (liveInfo != null) {
+                        User(
+                            id = user.id,
+                            login = user.login,
+                            name = user.name,
+                            profileImageURL = user.profileImageURL ?: liveInfo.profileImageURL,
+                            lastBroadcast = user.lastBroadcast,
+                            followedAt = user.followedAt,
+                            accountFollow = user.accountFollow,
+                            localFollow = user.localFollow,
+                            liveGame = liveInfo.liveGame,
+                            liveViewers = liveInfo.liveViewers,
+                        )
+                    } else {
+                        user
+                    }
+                }
+            }
+            val liveIds = live.mapNotNull { it.id }.toSet()
+            if (order == "asc") {
+                val liveAsc = live.sortedWith(compareBy<User> { it.liveViewers ?: 0 }.thenByDescending { favoriteIndex(it.login) })
+                val restAsc = sorted.filter { it.id !in liveIds }
+                return restAsc + liveAsc
+            }
+            val liveSorted = live.sortedWith(compareBy<User> { favoriteIndex(it.login) }.thenByDescending { it.liveViewers ?: 0 })
+            // a stable sort: the favorites first in their order, the others keep the order of the sort
+            val rest = sorted.filter { it.id !in liveIds }.sortedBy { favoriteIndex(it.login) }
+            return liveSorted + rest
         }
-        val liveSorted = live.sortedWith(compareBy<User> { favoriteIndex(it.login) }.thenByDescending { it.liveViewers ?: 0 })
-        // a stable sort: the favorites first in their order, the others keep the order of the sort
-        val rest = sorted.filter { it.id !in liveIds }.sortedBy { favoriteIndex(it.login) }
-        return liveSorted + rest
     }
 
     private suspend fun loadFromApi(params: LoadParams<Int>): LoadResult<Int, User> {

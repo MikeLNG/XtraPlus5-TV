@@ -385,7 +385,7 @@ object TvVodHistorySync {
      * Note: a finished RECORDED VOD (including restricted/sub-only VODs) whose previewThumbnailURL is null/empty is NOT treated as live;
      * only Twitch's explicit `404_processing` placeholder or non-RECORDED status / active stream match marks it as an ongoing live recording.
      */
-    private fun isOngoingLiveRecording(
+    internal fun isOngoingLiveRecording(
         videoId: String,
         status: String?,
         thumbnailUrl: String?,
@@ -407,7 +407,7 @@ object TvVodHistorySync {
     /**
      * Filter 2: Matches [videoId] against live broadcast sessions watched in Xtra TV.
      */
-    private fun findMatchingLiveSession(
+    internal fun findMatchingLiveSession(
         sessions: List<LiveSessionEntry>,
         videoId: String,
         channelId: String?,
