@@ -3900,7 +3900,7 @@ object TvWallpaper {
                         .build()
                     httpClient.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use null
-                        val stream = resp.body?.byteStream() ?: return@use null
+                        val stream = resp.body.byteStream()
                         readBoundedStream(stream, MAX_UPLOAD_BYTES)
                     }
                 }.getOrNull()

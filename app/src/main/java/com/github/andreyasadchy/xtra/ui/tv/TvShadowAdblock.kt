@@ -463,11 +463,11 @@ object TvShadowAdblock {
                     }
                     trimmed.startsWith("#EXT-X-MAP:") -> {
                         activeMapLine = absolutizeQuotedUri(trimmed, playlistUrl)
-                        curTags.add(activeMapLine!!)
+                        curTags.add(activeMapLine)
                     }
                     trimmed.startsWith("#EXT-X-KEY:") -> {
                         activeKeyLine = absolutizeQuotedUri(trimmed, playlistUrl)
-                        curTags.add(activeKeyLine!!)
+                        curTags.add(activeKeyLine)
                     }
                     trimmed.startsWith("#EXT-X-BYTERANGE:") -> {
                         curByteRange = trimmed
@@ -704,16 +704,6 @@ object TvShadowAdblock {
     private fun extractSkippedSegmentsCount(text: String): Int {
         val m = Regex("""#EXT-X-SKIP:[^\r\n]*SKIPPED-SEGMENTS=(\d+)""", RegexOption.IGNORE_CASE).find(text)
         return m?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-    }
-
-    private fun stripAdDateRangeAttributes(line: String): String {
-        val prefix = "#EXT-X-DATERANGE:"
-        val attrs = splitAttributesRespectingQuotes(line.removePrefix(prefix))
-        val kept = attrs.filterNot { attr ->
-            val key = attr.substringBefore('=').trim()
-            key.startsWith("X-TV-TWITCH-AD-", ignoreCase = true)
-        }
-        return prefix + kept.joinToString(",")
     }
 
     private fun splitAttributesRespectingQuotes(input: String): List<String> {
@@ -1058,7 +1048,7 @@ object TvShadowAdblock {
                     null
                 }
                 SpliceEvent(
-                    sourceBefore = prevSource ?: "none",
+                    sourceBefore = prevSource,
                     sourceAfter = sourceId,
                     lastServedPdtMs = prevLastStartMs,
                     lastServedEndMs = prevLastEndMs,
@@ -1334,18 +1324,18 @@ object TvShadowAdblock {
                 window.noteHoldPass(false)
                 val anchorToPrevious = window.isEmpty() && continuityFloor != null && continuityFloor.minEndMediaSequence > 0L
                 val shadowStartSeq = if (anchorToPrevious) {
-                    maxOf(continuityFloor!!.minMediaSequence, continuityFloor.minEndMediaSequence)
+                    maxOf(continuityFloor.minMediaSequence, continuityFloor.minEndMediaSequence)
                 } else {
-                    shadowPlaylist!!.mediaSequence
+                    shadowPlaylist.mediaSequence
                 }
                 val shadowStartDisc = if (anchorToPrevious) {
-                    maxOf(shadowPlaylist!!.discontinuitySequence, continuityFloor!!.minDiscontinuitySequenceForReset + 1L)
+                    maxOf(shadowPlaylist.discontinuitySequence, continuityFloor.minDiscontinuitySequenceForReset + 1L)
                 } else {
-                    shadowPlaylist!!.discontinuitySequence
+                    shadowPlaylist.discontinuitySequence
                 }
                 val ingestRes = window.ingest(
                     sourceId = "shadow@$shadowVariantUrl",
-                    segments = shadowPlaylist!!.segments,
+                    segments = shadowPlaylist.segments,
                     sourceMediaSequence = shadowStartSeq,
                     sourceDiscontinuitySequence = shadowStartDisc,
                     prefetches = emptyList(),
@@ -1388,7 +1378,7 @@ object TvShadowAdblock {
                 window.noteHoldPass(false)
                 val ingestRes = window.ingest(
                     sourceId = "shadow@$shadowVariantUrl",
-                    segments = shadowPlaylist!!.segments,
+                    segments = shadowPlaylist.segments,
                     sourceMediaSequence = shadowPlaylist.mediaSequence,
                     sourceDiscontinuitySequence = shadowPlaylist.discontinuitySequence,
                     prefetches = emptyList(),
@@ -1439,18 +1429,18 @@ object TvShadowAdblock {
             window.noteHoldPass(false)
             val anchorToPrevious = continuityFloor != null && continuityFloor.minEndMediaSequence > 0L
             val shadowStartSeq = if (anchorToPrevious) {
-                maxOf(continuityFloor!!.minMediaSequence, continuityFloor.minEndMediaSequence)
+                maxOf(continuityFloor.minMediaSequence, continuityFloor.minEndMediaSequence)
             } else {
-                shadowPlaylist!!.mediaSequence
+                shadowPlaylist.mediaSequence
             }
             val shadowStartDisc = if (anchorToPrevious) {
-                maxOf(shadowPlaylist!!.discontinuitySequence, continuityFloor!!.minDiscontinuitySequenceForReset + 1L)
+                maxOf(shadowPlaylist.discontinuitySequence, continuityFloor.minDiscontinuitySequenceForReset + 1L)
             } else {
-                shadowPlaylist!!.discontinuitySequence
+                shadowPlaylist.discontinuitySequence
             }
             val ingestRes = window.ingest(
                 sourceId = "shadow@$shadowVariantUrl",
-                segments = shadowPlaylist!!.segments,
+                segments = shadowPlaylist.segments,
                 sourceMediaSequence = shadowStartSeq,
                 sourceDiscontinuitySequence = shadowStartDisc,
                 prefetches = emptyList(),
@@ -1658,7 +1648,7 @@ object TvShadowAdblock {
                     currentId == null -> true
                     isStitched && !currentIsStitched -> true
                     !isStitched && currentIsStitched -> false
-                    start != null && (currentStart == null || start > currentStart!!) -> hasTimingOrPod || currentDuration == null
+                    start != null && (currentStart == null || start > currentStart) -> hasTimingOrPod || currentDuration == null
                     start == currentStart && currentDuration == null && duration != null -> true
                     else -> false
                 }

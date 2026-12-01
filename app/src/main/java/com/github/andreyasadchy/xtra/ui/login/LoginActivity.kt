@@ -69,7 +69,6 @@ class LoginActivity : AppCompatActivity() {
     private var userId: String? = null
     private var userLogin: String? = null
     private var readHeaders = false
-    private var readHeaders2 = false
     private var checkUrl = false
 
     private val isTv by lazy { resources.getBoolean(R.bool.isTv) }
@@ -477,7 +476,6 @@ class LoginActivity : AppCompatActivity() {
                 // no frame of the system around the whole page when it takes the focus
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     webView.defaultFocusHighlightEnabled = false
-                    secondaryWebView.defaultFocusHighlightEnabled = false
                 }
             }
             startPageLogin = {
@@ -576,13 +574,11 @@ class LoginActivity : AppCompatActivity() {
         codeJob?.cancel()
         codeJob = null
         readHeaders = false
-        readHeaders2 = false
         checkUrl = false
         with(binding) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
             webView.visibility = View.GONE
-            secondaryWebView.visibility = View.GONE
             textZoom.visibility = View.GONE
             havingTrouble.visibility = View.GONE
             progressBar.visibility = View.GONE
@@ -748,101 +744,6 @@ class LoginActivity : AppCompatActivity() {
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
             }
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setupSecondaryWebView(networkLibrary: String?, helixClientId: String?, helixAuthUrl: String, isLightTheme: Boolean) {
-        with(binding) {
-            webView.visibility = View.INVISIBLE
-            secondaryWebView.visibility = View.VISIBLE
-            textZoom.setOnClickListener {
-                val slider = Slider(this@LoginActivity).apply {
-                    value = (secondaryWebView.settings.textZoom.toFloat() / 100)
-                }
-                this@LoginActivity.getAlertDialogBuilder()
-                    .setTitle(getString(R.string.text_size))
-                    .setView(LinearLayout(this@LoginActivity).apply {
-                        addView(slider)
-                        val padding = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 10f, resources.displayMetrics).toInt()
-                        setPadding(padding, 0, padding, 0)
-                    })
-                    .setPositiveButton(getString(android.R.string.ok)) { _, _ ->
-                        secondaryWebView.settings.textZoom = (slider.value * 100).roundToInt()
-                    }
-                    .setNegativeButton(getString(android.R.string.cancel), null)
-                    .show()
-            }
-            havingTrouble.text = getString(R.string.next)
-            havingTrouble.setOnClickListener {
-                secondaryWebView.visibility = View.GONE
-                webView.visibility = View.VISIBLE
-                havingTrouble.text = getString(R.string.trouble_logging_in)
-                setupButtons(networkLibrary, helixClientId, helixAuthUrl)
-                if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                    CookieManager.getInstance().setCookie("https://www.twitch.tv", "auth-token=$gqlWebToken")
-                }
-                webView.loadUrl("https://www.twitch.tv/activate")
-            }
-            readHeaders2 = true
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                WebViewCompat.setProfile(secondaryWebView, "profile2")
-            } else {
-                CookieManager.getInstance().removeAllCookies(null)
-            }
-            @Suppress("DEPRECATION")
-            if (!isLightTheme) {
-                if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-                    WebSettingsCompat.setForceDark(secondaryWebView.settings, WebSettingsCompat.FORCE_DARK_ON)
-                }
-                if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
-                    WebSettingsCompat.setForceDarkStrategy(secondaryWebView.settings, WebSettingsCompat.DARK_STRATEGY_WEB_THEME_DARKENING_ONLY)
-                }
-            }
-            secondaryWebView.settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                builtInZoomControls = true
-                displayZoomControls = false
-            }
-            secondaryWebView.webChromeClient = WebChromeClient()
-            secondaryWebView.webViewClient = object : WebViewClientCompat() {
-                override fun shouldInterceptRequest(view: WebView, webViewRequest: WebResourceRequest): WebResourceResponse? {
-                    if (readHeaders2) {
-                        val token = webViewRequest.requestHeaders.entries.find {
-                            it.key.equals(C.HEADER_TOKEN, true) && !it.value.equals("undefined", true)
-                        }?.value?.removePrefix("OAuth ")
-                        if (!token.isNullOrBlank() && token != gqlWebToken) {
-                            val clientId = webViewRequest.requestHeaders.entries.find { it.key.equals(C.HEADER_CLIENT_ID, true) }?.value
-                            if (!clientId.isNullOrBlank() && clientId != gqlWebClientId) {
-                                readHeaders2 = false
-                                lifecycleScope.launch {
-                                    val valid = validateGQLToken(networkLibrary, clientId, token)
-                                    if (valid) {
-                                        gqlClientId = clientId
-                                        gqlToken = token
-                                        done()
-                                    } else {
-                                        if (!helixToken.isNullOrBlank()) {
-                                            done()
-                                        } else {
-                                            error()
-                                            secondaryWebView.visibility = View.GONE
-                                            webView.visibility = View.VISIBLE
-                                            havingTrouble.text = getString(R.string.trouble_logging_in)
-                                            setupButtons(networkLibrary, helixClientId, helixAuthUrl)
-                                            readHeaders = true
-                                            webView.loadUrl("https://www.twitch.tv/login")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, webViewRequest)
-                }
-            }
-            secondaryWebView.loadUrl("https://android.tv.twitch.tv/login")
         }
     }
 

@@ -124,7 +124,7 @@ class VideosAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bindSubOnlyBadge(item: Video?) {
             val isSub = item != null && (item.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(item.id))
-            binding.subOnlyBadge?.visibility = if (isSub) View.VISIBLE else View.GONE
+            binding.subOnlyBadge.visibility = if (isSub) View.VISIBLE else View.GONE
         }
 
         fun bind(item: Video?) {
@@ -195,11 +195,11 @@ class VideosAdapter(
                     }
                     // Video without picture yet ("?" of Twitch): streamer avatar over a pre-blurred copy
                     // Pre-blurring via Coil avoids Android 12+ RenderEffect bleed past the 16:9 ImageView bounds
-                    val missing = thumbnailAvatar != null && com.github.andreyasadchy.xtra.ui.tv.TvVideoThumbnail.isMissing(item.thumbnailURL)
+                    val missing = com.github.andreyasadchy.xtra.ui.tv.TvVideoThumbnail.isMissing(item.thumbnailURL)
                     thumbnail.alpha = if (missing) 0.55f else 1f
-                    thumbnailAvatar?.visibility = if (missing && item.channelImage != null) View.VISIBLE else View.GONE
+                    thumbnailAvatar.visibility = if (missing && item.channelImage != null) View.VISIBLE else View.GONE
                     if (missing && item.channelImage != null) {
-                        thumbnailAvatar?.let { avatar ->
+                        thumbnailAvatar.let { avatar ->
                             fragment.requireContext().imageLoader.enqueue(
                                 ImageRequest.Builder(fragment.requireContext()).apply {
                                     data(item.channelImage)

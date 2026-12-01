@@ -607,12 +607,12 @@ object TvVodHistorySync {
                     local.positionMs >= 30_000L &&
                     local.updatedAtMs > 0L &&
                     (nowMs - local.updatedAtMs) in 0L..120_000L
-                if (localRecentlyWatched && remotePosMs < 30_000L && (r.updatedAtMs <= 0L || r.updatedAtMs <= local!!.updatedAtMs + 60_000L)) {
+                if (localRecentlyWatched && remotePosMs < 30_000L && (r.updatedAtMs <= 0L || r.updatedAtMs <= local.updatedAtMs + 60_000L)) {
                     pushPositionAsync(
                         context = appCtx,
                         xtraModule = xtraModule,
                         videoId = r.id,
-                        positionMs = local!!.positionMs,
+                        positionMs = local.positionMs,
                         force = true,
                     )
                     return@forEachIndexed

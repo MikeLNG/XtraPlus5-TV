@@ -647,7 +647,7 @@ fun TvHomeScreen(
                                 }
                         ) {
                             HeroBanner(
-                                stream = hero!!,
+                                stream = hero,
                                 queue = heroQueue,
                                 actions = actions,
                                 previewLogin = previewLogin,

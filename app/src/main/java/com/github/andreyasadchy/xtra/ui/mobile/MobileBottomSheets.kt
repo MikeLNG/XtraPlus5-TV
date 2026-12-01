@@ -2320,7 +2320,7 @@ object MobileBottomSheets {
                                         Button(
                                             enabled = !busy,
                                             onClick = {
-                                                val instanceId = drop.dropInstanceId ?: return@Button
+                                                val instanceId = drop.dropInstanceId
                                                 busy = true
                                                 scope.launch {
                                                     val res = repo.claimDropRewards(networkLibrary, TwitchApiHelper.getGQLAccountHeaders(context), instanceId)

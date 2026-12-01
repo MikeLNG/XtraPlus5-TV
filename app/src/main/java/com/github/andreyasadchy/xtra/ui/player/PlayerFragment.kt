@@ -240,11 +240,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         return playbackService?.type == BasePlaybackService.STREAM || (playbackService == null && arguments?.getBoolean(KEY_STREAM) == true)
     }
 
-    /** A VOD (classic or live-rewind DVR): from the service, or from the screen arguments before its service connects. */
-    private fun isVodScreen(): Boolean {
-        return playbackService?.type == BasePlaybackService.VIDEO || (playbackService == null && arguments?.getBoolean(KEY_VIDEO) == true)
-    }
-
     /** Live-rewind DVR VOD opened by rewinding a live broadcast timeline (never a classic standalone VOD). */
     private fun isDvrScreen(): Boolean {
         return getTvDvrStream() != null || (playbackService == null && arguments?.getBoolean(KEY_DVR) == true)
@@ -6479,8 +6474,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             // the TV buttons can be hidden in the settings (player buttons)
             val prefs = requireContext().prefs()
             updateLiveLatencyPill(showDirectButton = false)
-            statsForNerds?.visibility = if (prefs.getBoolean(C.TV_BUTTON_STATS, true)) View.VISIBLE else View.GONE
-            statsForNerds?.setOnClickListener {
+            statsForNerds.visibility = if (prefs.getBoolean(C.TV_BUTTON_STATS, true)) View.VISIBLE else View.GONE
+            statsForNerds.setOnClickListener {
                 showController(force = true)
                 toggleStatsForNerds()
             }
@@ -6544,7 +6539,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
             // adblock & custom proxies: OK (short or long) opens the unified Ad blocker & Proxies panel
-            tvProxy?.let { button ->
+            tvProxy.let { button ->
                 if (playbackService?.type == BasePlaybackService.STREAM && prefs.getBoolean(C.TV_BUTTON_PROXY, true)) {
                     button.visibility = View.VISIBLE
                     updateTvProxyIcon()
@@ -6566,7 +6561,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 showController(force = true)
                 showTvPipPanel()
             }
-            tvPollsPredictions?.setOnClickListener {
+            tvPollsPredictions.setOnClickListener {
                 showController(force = true)
                 showTvPollsPredictionsPanel()
             }
@@ -6589,24 +6584,24 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             if ((playbackService?.type == BasePlaybackService.STREAM || playbackService?.type == BasePlaybackService.VIDEO) &&
                 isLoggedIn && prefs.getBoolean(C.TV_BUTTON_POINTS, true)
             ) {
-                tvPoints?.visibility = View.VISIBLE
-                tvPoints?.setOnClickListener {
+                tvPoints.visibility = View.VISIBLE
+                tvPoints.setOnClickListener {
                     showController(force = true)
                     showTvRewardsPanel()
                 }
             } else {
-                tvPoints?.visibility = View.GONE
+                tvPoints.visibility = View.GONE
             }
             if ((playbackService?.type == BasePlaybackService.STREAM || playbackService?.type == BasePlaybackService.VIDEO) &&
                 prefs.getBoolean(C.TV_BUTTON_CLIP, false)
             ) {
-                tvClip?.visibility = View.VISIBLE
-                tvClip?.setOnClickListener {
+                tvClip.visibility = View.VISIBLE
+                tvClip.setOnClickListener {
                     showController(force = true)
                     triggerTvCreateClip()
                 }
             } else {
-                tvClip?.visibility = View.GONE
+                tvClip.visibility = View.GONE
             }
             // player clock (#61): hidden, with controls only, or always shown on stream
             updateTvClockVisibility()
@@ -7257,7 +7252,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (!tvOledProtectionActive) {
             tvOledProtectionActive = true
             tvOledLastShiftElapsed = now
-            b.tvAlwaysClock?.let { clock ->
+            b.tvAlwaysClock.let { clock ->
                 if (clock.isVisible) {
                     clock.animate().alpha(minOf(clock.alpha, 0.38f)).setDuration(800L).start()
                 }
@@ -7274,7 +7269,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             val density = resources.displayMetrics.density
             val dx = ox * density
             val dy = oy * density
-            b.tvAlwaysClock?.apply {
+            b.tvAlwaysClock.apply {
                 translationX = dx
                 translationY = dy
             }
@@ -7295,7 +7290,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
         tvOledProtectionActive = false
         val b = _binding ?: return
-        b.tvAlwaysClock?.let { clock ->
+        b.tvAlwaysClock.let { clock ->
             clock.animate().cancel()
             clock.translationX = 0f
             clock.translationY = 0f
@@ -7321,14 +7316,14 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             !TwitchApiHelper.getHelixHeaders(ctx)[C.HEADER_TOKEN].isNullOrBlank()
         with(binding.playerControls) {
             updateLiveLatencyPill(showDirectButton = false)
-            statsForNerds?.let { btn ->
+            statsForNerds.let { btn ->
                 btn.visibility = if (prefs.getBoolean(C.TV_BUTTON_STATS, true)) View.VISIBLE else View.GONE
                 btn.setOnClickListener {
                     showController(force = true)
                     toggleStatsForNerds()
                 }
             }
-            tvProxy?.let { btn ->
+            tvProxy.let { btn ->
                 if (playbackService?.type == BasePlaybackService.STREAM && prefs.getBoolean(C.TV_BUTTON_PROXY, true)) {
                     btn.visibility = View.VISIBLE
                     updateTvProxyIcon()
@@ -7340,7 +7335,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     showTvProxyPanel()
                 }
             }
-            tvPoints?.let { btn ->
+            tvPoints.let { btn ->
                 if ((playbackService?.type == BasePlaybackService.STREAM || playbackService?.type == BasePlaybackService.VIDEO) &&
                     isLoggedIn && prefs.getBoolean(C.TV_BUTTON_POINTS, true)
                 ) {
@@ -7353,7 +7348,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     btn.visibility = View.GONE
                 }
             }
-            tvClip?.let { btn ->
+            tvClip.let { btn ->
                 if ((playbackService?.type == BasePlaybackService.STREAM || playbackService?.type == BasePlaybackService.VIDEO) &&
                     prefs.getBoolean(C.TV_BUTTON_CLIP, false)
                 ) {
@@ -7366,7 +7361,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     btn.visibility = View.GONE
                 }
             }
-            tvPollsPredictions?.setOnClickListener {
+            tvPollsPredictions.setOnClickListener {
                 showController(force = true)
                 showTvPollsPredictionsPanel()
             }
@@ -7392,7 +7387,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
                 updateTvOledProtection()
                 if (binding.playerControls.root.isVisible) {
-                    binding.playerControls.tvQualityInfo?.let { info ->
+                    binding.playerControls.tvQualityInfo.let { info ->
                         val label = getCurrentQualityLabel()
                         if (info.text?.toString() != label) {
                             info.text = label
@@ -7402,7 +7397,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             } else if (binding.playerControls.root.isVisible) {
                 val prefs = requireContext().prefs()
-                binding.playerControls.tvQualityInfo?.let { info ->
+                binding.playerControls.tvQualityInfo.let { info ->
                     val showQuality = prefs.getBoolean(C.MOBILE_HUD_SHOW_QUALITY, true)
                     val label = if (showQuality) getCurrentQualityLabel() else null
                     if (info.text?.toString() != label) {

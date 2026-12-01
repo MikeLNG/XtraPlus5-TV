@@ -303,7 +303,7 @@ class ChatViewModel(
                     thumbnailURL = st.previewImageURL,
                     createdAt = st.createdAt?.toString(),
                     viewerCount = st.viewersCount,
-                    tags = st.freeformTags?.mapNotNull { it?.name },
+                    tags = st.freeformTags?.mapNotNull { it.name },
                 )
             }.orEmpty()
             if (liveFound.isNotEmpty()) {
@@ -346,7 +346,7 @@ class ChatViewModel(
                             thumbnailURL = st.previewImageURL,
                             createdAt = st.createdAt?.toString(),
                             viewerCount = st.viewersCount,
-                            tags = st.freeformTags?.mapNotNull { it?.name },
+                            tags = st.freeformTags?.mapNotNull { it.name },
                         )
                     )
                 }

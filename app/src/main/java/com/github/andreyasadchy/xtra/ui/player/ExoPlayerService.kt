@@ -1847,8 +1847,8 @@ class ExoPlayerService : BasePlaybackService() {
                     val proxyPort = streamProxy?.port
                     val proxyUser = streamProxy?.username
                     val proxyPassword = streamProxy?.password
-                    val proxyMultivariantPlaylist = streamProxy?.proxyMultivariantPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
-                    val proxyMainMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
+                    val proxyMultivariantPlaylist = streamProxy?.proxyMultivariantPlaylist == true && !proxyHost.isNullOrBlank()
+                    val proxyMainMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank()
                     mainPlayerProxiesMediaPlaylist = proxyMainMediaPlaylist
                     com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.clearActiveState()
                     val useShadowAdblock = TvExperimentalAdblock.isSwapPlusEnabled(this@ExoPlayerService) &&
@@ -2722,7 +2722,7 @@ class ExoPlayerService : BasePlaybackService() {
         playlist.tags.forEach { tag ->
             if (tag.startsWith("#EXT-X-DATERANGE") && tag.contains("stitched", true)) {
                 val start = Regex("START-DATE=\"([^\"]+)\"").find(tag)?.groupValues?.get(1)?.let { kotlin.time.Instant.parseOrNull(it)?.toEpochMilliseconds() }
-                if (currentId == null || (start != null && (currentStart == null || start > currentStart!!))) {
+                if (currentId == null || (start != null && (currentStart == null || start > currentStart))) {
                     currentId = Regex("(?<![A-Z-])ID=\"([^\"]+)\"").find(tag)?.groupValues?.get(1) ?: tag
                     currentStart = start
                     currentDuration = Regex("(?<![A-Z-])DURATION=([\\d.]+)").find(tag)?.groupValues?.get(1)?.toDoubleOrNull()
@@ -3122,7 +3122,7 @@ class ExoPlayerService : BasePlaybackService() {
                 val proxyPort = streamProxy?.port
                 val proxyUser = streamProxy?.username
                 val proxyPassword = streamProxy?.password
-                val proxyMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
+                val proxyMediaPlaylist = streamProxy?.proxyMediaPlaylist == true && !proxyHost.isNullOrBlank()
                 player.setMediaSource(
                     HlsMediaSource.Factory(
                         DefaultDataSource.Factory(

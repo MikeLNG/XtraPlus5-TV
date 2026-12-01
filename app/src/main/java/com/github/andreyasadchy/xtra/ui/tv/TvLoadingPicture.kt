@@ -63,7 +63,7 @@ object TvLoadingPicture {
                 }
             }
             // meanwhile the newest copy already loaded by the cards, without the network
-            val candidates = (thumbnail?.let { TvThumbnails.cachedCandidates(it) } ?: emptyList()) + listOfNotNull(fallback)
+            val candidates = TvThumbnails.cachedCandidates(thumbnail) + listOfNotNull(fallback)
             for (url in candidates) {
                 if (fresh || !isCurrent()) break
                 val result = loader.execute(ImageRequest.Builder(context).data(url).networkCachePolicy(CachePolicy.DISABLED).build())

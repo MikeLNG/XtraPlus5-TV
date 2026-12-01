@@ -399,7 +399,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                     if (isTv()) {
                         val key = pagerTabs.getOrNull(position)
                         syncTvHeaderSelection(key)
-                        (activity as? MainActivity)?.onFollowTabChanged(key)
+                        activity.onFollowTabChanged(key)
                     }
                     syncSortBarForPosition(position)
                 }

@@ -622,7 +622,7 @@ class MediaPlayerService : BasePlaybackService() {
                         when {
                             networkLibrary == C.HTTP_ENGINE && xtraModule.httpEngine.value != null -> @SuppressLint("NewApi") {
                                 val httpEngine = if (proxyMultivariantPlaylist) {
-                                    xtraModule.getOrCreateProxyHttpEngine(application, proxyHost!!, proxyPort!!, proxyUser, proxyPassword)
+                                    xtraModule.getOrCreateProxyHttpEngine(application, proxyHost, proxyPort, proxyUser, proxyPassword)
                                 } else {
                                     xtraModule.httpEngine.value!!
                                 }
@@ -666,7 +666,7 @@ class MediaPlayerService : BasePlaybackService() {
                             }
                             networkLibrary == C.CRONET && xtraModule.cronetEngine.value != null -> {
                                 val cronetEngine = if (proxyMultivariantPlaylist) {
-                                    xtraModule.getOrCreateProxyCronetEngine(application, proxyHost!!, proxyPort!!, proxyUser, proxyPassword)
+                                    xtraModule.getOrCreateProxyCronetEngine(application, proxyHost, proxyPort, proxyUser, proxyPassword)
                                 } else {
                                     xtraModule.cronetEngine.value!!
                                 }
