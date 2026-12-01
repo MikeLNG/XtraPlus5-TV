@@ -995,6 +995,13 @@ class MainActivity : AppCompatActivity() {
         restorePlayerFragment()
         if (isTv) {
             updateTvMenuAccount()
+        } else if (com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.isEnabled(this)) {
+            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pullFromTwitch(
+                    context = this@MainActivity,
+                    xtraModule = (application as XtraApp).xtraModule,
+                )
+            }
         }
         if (!isTvPlayerOverContent()) {
             refreshVisibleScreensIfStale(60_000L)
@@ -3737,14 +3744,14 @@ class MainActivity : AppCompatActivity() {
         }
         currentStream = stream
         currentStreamLogin = stream.channelLogin
+        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
+            context = this,
+            channelId = stream.channelId,
+            channelLogin = stream.channelLogin,
+            streamId = stream.id,
+            streamCreatedAt = stream.createdAt,
+        )
         if (isTv) {
-            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
-                context = this,
-                channelId = stream.channelId,
-                channelLogin = stream.channelLogin,
-                streamId = stream.id,
-                streamCreatedAt = stream.createdAt,
-            )
             syncTvPlaybackState()
         }
         dvrStream = null
@@ -3874,8 +3881,8 @@ class MainActivity : AppCompatActivity() {
                 if (video.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(video.id)) {
                     com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.markSubOnly(video.id)
                 }
-                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, video.id)
             }
+            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, video.id)
             com.github.andreyasadchy.xtra.ui.player.ExoPlayerService.pendingDvrResume = null
             currentStream = null
             dvrStream = null
@@ -3918,7 +3925,7 @@ class MainActivity : AppCompatActivity() {
             video.id?.toLongOrNull()?.let { id ->
                 viewModel.saveVideoPosition(id, offset ?: 0)
             }
-            if (isTv && (offset == null || offset == 0L) && !video.id.isNullOrBlank()) {
+            if ((offset == null || offset == 0L) && !video.id.isNullOrBlank()) {
                 com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
                     context = this,
                     xtraModule = (application as com.github.andreyasadchy.xtra.XtraApp).xtraModule,

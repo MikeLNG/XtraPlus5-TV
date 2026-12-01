@@ -2197,7 +2197,7 @@ class ExoPlayerService : BasePlaybackService() {
         videoId?.let { videoId ->
             val playbackPosition = (if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
                 val localPos = videoId.toLongOrNull()?.let { xtraModule.playerRepository.getVideoPosition(it)?.position }
-                if (isTvDevice && savedPosition == null) {
+                if (savedPosition == null) {
                     com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.resolvePositionOnOpen(
                         context = this@ExoPlayerService,
                         xtraModule = xtraModule,
@@ -4506,16 +4506,14 @@ class ExoPlayerService : BasePlaybackService() {
                         xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
                     }
                     saveTvResume(id, currentPosition)
-                    if (isTvDevice) {
-                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
-                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
-                            context = this,
-                            xtraModule = xtraModule,
-                            videoId = videoId,
-                            positionMs = currentPosition,
-                            force = true,
-                        )
-                    }
+                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
+                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                        context = this,
+                        xtraModule = xtraModule,
+                        videoId = videoId,
+                        positionMs = currentPosition,
+                        force = true,
+                    )
                 }
             }
         }
@@ -5654,15 +5652,13 @@ class ExoPlayerService : BasePlaybackService() {
                                     xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
                                 }
                                 saveTvResume(id, currentPosition)
-                                if (isTvDevice) {
-                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
-                                        context = this,
-                                        xtraModule = xtraModule,
-                                        videoId = videoId,
-                                        positionMs = currentPosition,
-                                        force = true,
-                                    )
-                                }
+                                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                    context = this,
+                                    xtraModule = xtraModule,
+                                    videoId = videoId,
+                                    positionMs = currentPosition,
+                                    force = true,
+                                )
                             }
                         }
                         OFFLINE_VIDEO -> {
@@ -5720,16 +5716,14 @@ class ExoPlayerService : BasePlaybackService() {
                                         xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
                                     }
                                     saveTvResume(id, currentPosition)
-                                    if (isTvDevice) {
-                                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
-                                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
-                                            context = this,
-                                            xtraModule = xtraModule,
-                                            videoId = videoId,
-                                            positionMs = currentPosition,
-                                            force = forceSync || isPaused,
-                                        )
-                                    }
+                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
+                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                        context = this,
+                                        xtraModule = xtraModule,
+                                        videoId = videoId,
+                                        positionMs = currentPosition,
+                                        force = forceSync || isPaused,
+                                    )
                                 }
                             }
                             OFFLINE_VIDEO -> {
