@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat pausiert · ▲▼ Scrollen · OK Neueste · Zurück Beenden</string>
     <string name="tv_chat_scroll_hint_live">Live-Chat · ▲▼ Scrollen · Zurück Beenden</string>
     <string name="use_gql_recent_messages">Letzte Nachrichten direkt von Twitch laden (wenn angemeldet)</string>
+    <string name="tv_code_login_required_banner">Melde dich zusätzlich mit einem TV-Code (twitch.tv/activate) an, um automatische Kanalpunkte &amp; Drops, Belohnungen, Umfragen und Vorhersagen zu aktivieren.</string>
+    <string name="tv_code_login_required_toast">Für diese Aktion ist eine Anmeldung per TV-Code (twitch.tv/activate) erforderlich.</string>
 </resources>

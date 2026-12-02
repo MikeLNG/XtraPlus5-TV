@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">一時停止中 · ▲▼ スクロール · OK 最新へ · 戻る 終了</string>
     <string name="tv_chat_scroll_hint_live">ライブチャット · ▲▼ スクロール · 戻る 終了</string>
     <string name="use_gql_recent_messages">ログイン時はTwitchから最近のメッセージを読み込む</string>
+    <string name="tv_code_login_required_banner">チャンネルポイントやDropsの自動受け取り、報酬、投票、予想を有効にするには、TVコード（twitch.tv/activate）でもログインしてください。</string>
+    <string name="tv_code_login_required_toast">この操作にはTVコードでのログイン（twitch.tv/activate）が必要です。</string>
 </resources>

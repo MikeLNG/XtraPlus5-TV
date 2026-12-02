@@ -1568,4 +1568,6 @@
     <string name="tv_chat_scroll_hint_paused">Sohbet duraklatıldı · ▲▼ Kaydır · OK En son · Geri Çıkış</string>
     <string name="tv_chat_scroll_hint_live">Canlı sohbet · ▲▼ Kaydır · Geri Çıkış</string>
     <string name="use_gql_recent_messages">Giriş yapıldığında son mesajları Twitch\'ten yükle</string>
+    <string name="tv_code_login_required_banner">Otomatik Kanal Puanı ve Drop toplama, ödüller, anketler ve tahminler için TV koduyla da (twitch.tv/activate) giriş yapın.</string>
+    <string name="tv_code_login_required_toast">Bu işlem için TV koduyla giriş (twitch.tv/activate) gereklidir.</string>
 </resources>

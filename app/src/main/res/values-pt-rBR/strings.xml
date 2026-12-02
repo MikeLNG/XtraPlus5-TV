@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat pausado · ▲▼ Rolar · OK Recentes · Voltar Sair</string>
     <string name="tv_chat_scroll_hint_live">Chat ao vivo · ▲▼ Rolar · Voltar Sair</string>
     <string name="use_gql_recent_messages">Carregar mensagens recentes da Twitch ao entrar na conta</string>
+    <string name="tv_code_login_required_banner">Faça login também com um código de TV (twitch.tv/activate) para ativar o resgate automático de Pontos do Canal e Drops, recompensas, enquetes e palpites.</string>
+    <string name="tv_code_login_required_toast">Esta ação requer login por código de TV (twitch.tv/activate).</string>
 </resources>

@@ -2858,6 +2858,9 @@ class MainActivity : AppCompatActivity() {
                 viewModel.deletePlaybackStates()
             }
         }
+        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.flushPendingLiveSessions(this)
+        com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.flushPending(this)
+        com.github.andreyasadchy.xtra.ui.tv.TvStats.flushPending(this)
         super.onStop()
     }
 
