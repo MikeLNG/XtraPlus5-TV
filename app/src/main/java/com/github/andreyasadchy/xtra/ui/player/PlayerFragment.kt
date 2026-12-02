@@ -6871,7 +6871,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (!isStreamScreen()) return
         val ctx = context ?: return
         val prefs = ctx.prefs()
-        val stream = (activity as? MainActivity)?.currentPlayingStream() ?: return
+        val stream = (activity as? MainActivity)?.let { it.pendingSwitchPreviewStream() ?: it.currentPlayingStream() } ?: return
         with(binding.playerControls) {
             val channelLogin = stream.channelLogin
             val channelName = stream.channelName
@@ -6958,6 +6958,89 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
         }
         setupTvHud()
+    }
+
+    /**
+     * TV: updates the visible info HUD (channel name, title, category, avatar, viewers, uptime) immediately
+     * during a rapid Left/Right zapping burst without destroying/recreating PlayerFragment on intermediate clicks.
+     */
+    fun previewSwitchTarget(stream: Stream) {
+        if (!isTv || _binding == null || !isAdded || !isMaximized) return
+        val ctx = context ?: return
+        val prefs = ctx.prefs()
+        applyTvHudHeaderSize()
+        with(binding.playerControls) {
+            val channelLogin = stream.channelLogin
+            val channelName = stream.channelName
+            val displayName = if (channelLogin != null && !channelLogin.equals(channelName, true)) {
+                when (prefs.getString(C.UI_NAME_DISPLAY, "0")) {
+                    "0" -> "$channelName ($channelLogin)"
+                    "1" -> channelName
+                    else -> channelLogin
+                }
+            } else {
+                channelName ?: channelLogin
+            }
+            if (prefs.getBoolean(C.PLAYER_CHANNEL, true) && !displayName.isNullOrBlank()) {
+                channel.visibility = View.VISIBLE
+                channel.text = displayName
+            } else {
+                channel.visibility = View.GONE
+            }
+            val titleText = stream.title
+            if (!titleText.isNullOrBlank() && prefs.getBoolean(C.PLAYER_TITLE, true)) {
+                title.visibility = View.VISIBLE
+                title.text = titleText.trim()
+            } else {
+                title.visibility = View.GONE
+            }
+            val gameName = stream.gameName
+            if (!gameName.isNullOrBlank() && prefs.getBoolean(C.PLAYER_CATEGORY, true)) {
+                category.visibility = View.VISIBLE
+                category.text = gameName
+                tvCategoryChip?.visibility = View.VISIBLE
+            } else {
+                category.visibility = View.GONE
+                tvCategoryChip?.visibility = View.GONE
+            }
+            tvChannelAvatar?.let { avatar ->
+                val image = stream.channelImage?.takeIf { it.isNotBlank() }
+                if (!image.isNullOrBlank() && channel.isVisible) {
+                    avatar.visibility = View.VISIBLE
+                    tvChannelAvatarFrame?.visibility = View.VISIBLE
+                    if (image != lastLoadedChannelAvatarUrl || avatar.drawable == null) {
+                        lastLoadedChannelAvatarUrl = image
+                        ctx.imageLoader.enqueue(
+                            coil3.request.ImageRequest.Builder(ctx).apply {
+                                data(image)
+                                size(128, 128)
+                                transformations(coil3.transform.CircleCropTransformation())
+                                target(avatar)
+                            }.build()
+                        )
+                    }
+                } else {
+                    lastLoadedChannelAvatarUrl = null
+                    avatar.visibility = View.GONE
+                    tvChannelAvatarFrame?.visibility = View.GONE
+                }
+            }
+        }
+        updateViewerCount(stream.viewerCount)
+        if (prefs.getBoolean(C.PLAYER_SHOW_UPTIME, true)) {
+            stream.createdAt?.let { created ->
+                Instant.parseOrNull(created)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }?.let { createdMs ->
+                    updateUptime(createdMs)
+                }
+            }
+        }
+        syncTvHeaderBounds()
+        if (!binding.playerControls.root.isVisible) {
+            peekHud(immediate = true)
+        } else if (hudPeek) {
+            binding.root.removeCallbacks(hudPeekHideAction)
+            binding.root.postDelayed(hudPeekHideAction, 3000L)
+        }
     }
 
     private fun updateTvFavoriteChip() {

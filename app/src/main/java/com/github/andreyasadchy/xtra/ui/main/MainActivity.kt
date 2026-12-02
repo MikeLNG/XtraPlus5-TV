@@ -63,6 +63,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.NavigationUI
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.ui.setupWithNavController
+import coil3.request.transformations
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -3195,7 +3196,11 @@ class MainActivity : AppCompatActivity() {
     var dvrChatVideoId: String? = null
     private var currentStreamLogin: String? = null
 
-    private var switchJob: kotlinx.coroutines.Job? = null
+    private var switchBurstCommitJob: kotlinx.coroutines.Job? = null
+    private var switchOfflineVerifyJob: kotlinx.coroutines.Job? = null
+    private var pendingBurstTarget: Stream? = null
+    private var pendingBurstDirection: Int = 0
+    private var lastSwitchCommitAtMs: Long = 0L
     private var queueCheckJob: kotlinx.coroutines.Job? = null
 
     /** Loads the list the current stream was opened from again (followed, a category, popular...), null when it can't be. */
@@ -3203,64 +3208,101 @@ class MainActivity : AppCompatActivity() {
     private var queueRefreshedAt = 0L
     private var queueRefreshJob: kotlinx.coroutines.Job? = null
 
-    /** A left / right pressed while a switch was still being made: done right after it, not lost. */
-    private var pendingSwitch = 0
+    fun pendingSwitchPreviewStream(): Stream? = pendingBurstTarget
+
+    private fun cancelPendingStreamSwitch() {
+        switchBurstCommitJob?.cancel()
+        switchBurstCommitJob = null
+        switchOfflineVerifyJob?.cancel()
+        switchOfflineVerifyJob = null
+        pendingBurstTarget = null
+        pendingBurstDirection = 0
+    }
 
     fun switchStream(offset: Int) {
-        if (streamQueue.size < 2) {
+        val queue = streamQueue
+        if (queue.size < 2) {
             return
         }
-        if (switchJob?.isActive == true) {
-            pendingSwitch = offset
+        val now = android.os.SystemClock.elapsedRealtime()
+        val inBurst = switchBurstCommitJob?.isActive == true || (now - lastSwitchCommitAtMs) < 380L
+        val anchorLogin = pendingBurstTarget?.channelLogin ?: currentStreamLogin
+        val index = queue.indexOfFirst { it.channelLogin != null && it.channelLogin == anchorLogin }
+        val nextIndex = Math.floorMod(index + offset, queue.size)
+        val next = queue.getOrNull(nextIndex) ?: return
+
+        if (!inBurst) {
+            // Single click: start immediately with 0 ms delay (offline verification runs in parallel).
+            lastSwitchCommitAtMs = now
+            commitStreamSwitch(next, offset, autoSkipDepth = 0)
             return
         }
-        pendingSwitch = 0
-        switchJob = lifecycleScope.launch {
-            var tries = 0
-            while (tries++ < 5) {
-                val queue = streamQueue
-                if (queue.size < 2) {
-                    return@launch
-                }
-                val index = queue.indexOfFirst { it.channelLogin != null && it.channelLogin == currentStreamLogin }
-                val nextIndex = Math.floorMod(index + offset, queue.size)
-                val next = queue.getOrNull(nextIndex) ?: return@launch
-                // a streamer of the list that stopped since: out of the list, the next one in the same direction
-                if (isOffline(next)) {
-                    streamQueue = queue.filter { it !== next }
-                    if (index < 0) {
-                        return@launch
-                    }
-                    continue
-                }
-                // the HUD of the stream reached is shown for a moment, left / right keep switching
-                com.github.andreyasadchy.xtra.ui.player.PlayerFragment.peekHudOnStart = true
-                startStream(next)
-                // the list is loaded again in the background for the next switch, the switch itself does not wait for it
-                refreshQueueIfOld()
-                // near the end of the list: its next page comes after it
-                val at = streamQueue.indexOf(next)
-                if (at >= 0 && (if (offset > 0) at >= streamQueue.size - 3 else at <= 2)) {
-                    extendQueue()
-                }
-                val updated = streamQueue
-                val newIndex = updated.indexOf(next)
-                // the streamers that left and right go to now
-                com.github.andreyasadchy.xtra.ui.player.TvSwitchOverlay.show(
-                    this@MainActivity,
-                    updated.getOrNull(Math.floorMod(newIndex - 1, updated.size)),
-                    updated.getOrNull(Math.floorMod(newIndex + 1, updated.size)),
-                )
-                return@launch
+
+        // Rapid burst zapping: step the target in memory and update both HUDs instantly without
+        // destroying/recreating PlayerFragment on intermediate clicks; commit once the user pauses.
+        switchOfflineVerifyJob?.cancel()
+        switchOfflineVerifyJob = null
+        pendingBurstTarget = next
+        pendingBurstDirection = offset
+        (playerFragment as? PlayerFragment)?.previewSwitchTarget(next)
+        com.github.andreyasadchy.xtra.ui.player.TvSwitchOverlay.show(
+            this,
+            queue.getOrNull(Math.floorMod(nextIndex - 1, queue.size)),
+            queue.getOrNull(Math.floorMod(nextIndex + 1, queue.size)),
+        )
+        switchBurstCommitJob?.cancel()
+        switchBurstCommitJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(280L)
+            val target = pendingBurstTarget ?: return@launch
+            val dir = pendingBurstDirection.takeIf { it != 0 } ?: offset
+            pendingBurstTarget = null
+            pendingBurstDirection = 0
+            if (!isFinishing && playerFragment != null && target.channelLogin != currentStreamLogin) {
+                lastSwitchCommitAtMs = android.os.SystemClock.elapsedRealtime()
+                commitStreamSwitch(target, dir, autoSkipDepth = 0)
             }
         }
-        // a left / right pressed meanwhile: the next switch once this one is made
-        switchJob?.invokeOnCompletion {
-            binding.root.post {
-                val next = pendingSwitch
-                pendingSwitch = 0
-                if (next != 0 && !isFinishing) {
-                    switchStream(next)
+    }
+
+    private fun commitStreamSwitch(next: Stream, offset: Int, autoSkipDepth: Int) {
+        // the HUD of the stream reached is shown for a moment, left / right keep switching
+        com.github.andreyasadchy.xtra.ui.player.PlayerFragment.peekHudOnStart = true
+        startStream(next)
+        // the list is loaded again in the background for the next switch, the switch itself does not wait for it
+        refreshQueueIfOld()
+        // near the end of the list: its next page comes after it
+        val at = streamQueue.indexOf(next)
+        if (at >= 0 && (if (offset > 0) at >= streamQueue.size - 3 else at <= 2)) {
+            extendQueue()
+        }
+        val updated = streamQueue
+        val newIndex = updated.indexOf(next)
+        // the streamers that left and right go to now
+        com.github.andreyasadchy.xtra.ui.player.TvSwitchOverlay.show(
+            this,
+            updated.getOrNull(Math.floorMod(newIndex - 1, updated.size)),
+            updated.getOrNull(Math.floorMod(newIndex + 1, updated.size)),
+        )
+        // Verify in the background that the target didn't just go offline; if it did, skip automatically.
+        if (autoSkipDepth < 4) {
+            val expectedLogin = next.channelLogin
+            switchOfflineVerifyJob = lifecycleScope.launch {
+                if (!isOffline(next)) return@launch
+                val currentQueue = streamQueue
+                val filtered = currentQueue.filter { it !== next }
+                streamQueue = filtered
+                if (isFinishing || playerFragment == null || pendingBurstTarget != null) return@launch
+                if (currentStreamLogin != expectedLogin || filtered.isEmpty()) return@launch
+                val oldIdx = currentQueue.indexOfFirst { it === next }
+                val fallbackIdx = if (oldIdx >= 0) {
+                    Math.floorMod(if (offset > 0) oldIdx else oldIdx - 1, filtered.size)
+                } else {
+                    0
+                }
+                val replacement = filtered.getOrNull(fallbackIdx) ?: return@launch
+                if (replacement.channelLogin != currentStreamLogin) {
+                    lastSwitchCommitAtMs = android.os.SystemClock.elapsedRealtime()
+                    commitStreamSwitch(replacement, offset, autoSkipDepth + 1)
                 }
             }
         }
@@ -3662,6 +3704,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun startStream(stream: Stream, queue: List<Stream>? = null, queueSource: (() -> androidx.paging.PagingSource<Int, Stream>)? = null, peekHud: Boolean = false) {
+        cancelPendingStreamSwitch()
         currentClipId = null
         // TV: the info of the stream for a moment each time a stream starts (from the home, a list, a switch...)
         com.github.andreyasadchy.xtra.ui.player.PlayerFragment.peekHudImmediateSwitch =
@@ -3785,11 +3828,28 @@ class MainActivity : AppCompatActivity() {
             // a thumbnail Twitch has not made yet is replaced by the picture of the channel (TvThumbnails)
             com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.remember(stream)
             val thumbnail = stream.thumbnail?.takeUnless { stream.thumbnailURL.isNullOrBlank() }
-            listOfNotNull(
-                com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.withStamp(thumbnail, com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.minute()),
-                stream.channelImage,
-            ).forEach { url ->
-                loader.enqueue(coil3.request.ImageRequest.Builder(this).data(url).build())
+            com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.withStamp(
+                thumbnail,
+                com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.minute(),
+            )?.let { thumbUrl ->
+                loader.enqueue(
+                    coil3.request.ImageRequest.Builder(this)
+                        .data(thumbUrl)
+                        .size(
+                            com.github.andreyasadchy.xtra.ui.tv.TvLoadingPicture.THUMB_WIDTH,
+                            com.github.andreyasadchy.xtra.ui.tv.TvLoadingPicture.THUMB_HEIGHT,
+                        )
+                        .build()
+                )
+            }
+            stream.channelImage?.takeIf { it.isNotBlank() }?.let { avatarUrl ->
+                loader.enqueue(
+                    coil3.request.ImageRequest.Builder(this)
+                        .data(avatarUrl)
+                        .size(128, 128)
+                        .transformations(coil3.transform.CircleCropTransformation())
+                        .build()
+                )
             }
         }
     }
@@ -3807,9 +3867,9 @@ class MainActivity : AppCompatActivity() {
         neighborJob = lifecycleScope.launch {
             // the pictures of the 2 streams on each side first (small, quick): a switch to them shows their picture at
             // once, like a stream already seen
-            kotlinx.coroutines.delay(1500L)
+            kotlinx.coroutines.delay(350L)
             preloadNeighborPictures(login)
-            kotlinx.coroutines.delay(2500L)
+            kotlinx.coroutines.delay(3650L)
             var first = true
             while (currentStreamLogin == login && playerFragment != null) {
                 val queue = streamQueue
@@ -4304,6 +4364,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun closePlayer(focusHome: Boolean = true) {
+        cancelPendingStreamSwitch()
         binding.root.removeCallbacks(keepFocusInPlayerAction)
         currentClipId = null
         val closingStream = currentPlayingStream() ?: currentStream
