@@ -1568,4 +1568,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat dijeda · ▲▼ Gulir · OK Terbaru · Kembali Keluar</string>
     <string name="tv_chat_scroll_hint_live">Chat langsung · ▲▼ Gulir · Kembali Keluar</string>
     <string name="use_gql_recent_messages">Muat pesan terbaru dari Twitch saat masuk</string>
+    <string name="tv_code_login_required_banner">Masuk juga dengan kode TV (twitch.tv/activate) untuk mengaktifkan klaim otomatis Poin Channel &amp; Drop, hadiah, jajak pendapat, dan prediksi.</string>
+    <string name="tv_code_login_required_toast">Tindakan ini memerlukan login kode TV (twitch.tv/activate).</string>
 </resources>

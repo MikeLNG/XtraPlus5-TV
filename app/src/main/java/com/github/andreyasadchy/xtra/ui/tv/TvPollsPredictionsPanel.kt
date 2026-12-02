@@ -141,6 +141,7 @@ object TvPollsPredictionsPanel {
                         !TwitchApiHelper.getHelixHeaders(context)[C.HEADER_TOKEN].isNullOrBlank()
                     )
             }
+            val webLoginOnly = remember { TwitchApiHelper.isWebLoginOnly(context) }
 
             LaunchedEffect(channelLogin, hasPrediction) {
                 if (isLoggedIn && !channelLogin.isNullOrBlank()) {
@@ -215,6 +216,25 @@ object TvPollsPredictionsPanel {
                     } else {
                         Modifier
                     }
+                }
+
+                if (webLoginOnly) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(TvColors.accent.copy(alpha = 0.14f))
+                            .border(1.dp, TvColors.accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = context.getString(R.string.tv_code_login_required_banner),
+                            fontSize = 12.5.sp,
+                            lineHeight = 16.sp,
+                            color = ComposeColor.White.copy(alpha = 0.92f),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                 }
 
                 if (!hasPoll && !hasPrediction) {
@@ -355,10 +375,15 @@ object TvPollsPredictionsPanel {
                                             )
                                             TvToast.makeText(context, R.string.tv_poll_vote_sent, Toast.LENGTH_SHORT).show()
                                         } else {
+                                            val isCodeErr = TwitchApiHelper.isTvCodeLoginError(context, res.errorCode)
                                             TvToast.makeText(
                                                 context,
-                                                context.getString(R.string.tv_poll_vote_failed, res.errorCode ?: "ERROR"),
-                                                Toast.LENGTH_SHORT,
+                                                if (isCodeErr) {
+                                                    context.getString(R.string.tv_code_login_required_toast)
+                                                } else {
+                                                    context.getString(R.string.tv_poll_vote_failed, res.errorCode ?: "ERROR")
+                                                },
+                                                if (isCodeErr) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
                                             ).show()
                                         }
                                     }
@@ -541,10 +566,15 @@ object TvPollsPredictionsPanel {
                                                 Toast.LENGTH_SHORT,
                                             ).show()
                                         } else {
+                                            val isCodeErr = TwitchApiHelper.isTvCodeLoginError(context, res.errorCode)
                                             TvToast.makeText(
                                                 context,
-                                                context.getString(R.string.tv_prediction_bet_failed, res.errorCode ?: "ERROR"),
-                                                Toast.LENGTH_SHORT,
+                                                if (isCodeErr) {
+                                                    context.getString(R.string.tv_code_login_required_toast)
+                                                } else {
+                                                    context.getString(R.string.tv_prediction_bet_failed, res.errorCode ?: "ERROR")
+                                                },
+                                                if (isCodeErr) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
                                             ).show()
                                         }
                                     }

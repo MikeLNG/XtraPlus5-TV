@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat en pausa · ▲▼ Desprazar · OK Últimos · Atrás Saír</string>
     <string name="tv_chat_scroll_hint_live">Chat en directo · ▲▼ Desprazar · Atrás Saír</string>
     <string name="use_gql_recent_messages">Cargar mensaxes recentes desde Twitch ao iniciar sesión</string>
+    <string name="tv_code_login_required_banner">Inicia sesión tamén cun código de TV (twitch.tv/activate) para activar a recollida automática de puntos de canle e drops, recompensas, enquisas e predicións.</string>
+    <string name="tv_code_login_required_toast">Esta acción require iniciar sesión cun código de TV (twitch.tv/activate).</string>
 </resources>

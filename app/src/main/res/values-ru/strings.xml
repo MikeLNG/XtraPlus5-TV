@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">Чат на паузе · ▲▼ Прокрутка · OK Вниз · Назад Выход</string>
     <string name="tv_chat_scroll_hint_live">Чат в эфире · ▲▼ Прокрутка · Назад Выход</string>
     <string name="use_gql_recent_messages">Загружать недавние сообщения из Twitch при входе в аккаунт</string>
+    <string name="tv_code_login_required_banner">Войдите также по ТВ-коду (twitch.tv/activate), чтобы включить автоматический сбор баллов канала и Drops, награды, опросы и ставки.</string>
+    <string name="tv_code_login_required_toast">Для этого действия требуется вход по ТВ-коду (twitch.tv/activate).</string>
 </resources>

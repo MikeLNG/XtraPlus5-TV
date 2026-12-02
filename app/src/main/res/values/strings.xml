@@ -1587,4 +1587,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat paused · ▲▼ Scroll · OK Latest · Back Exit</string>
     <string name="tv_chat_scroll_hint_live">Live chat · ▲▼ Scroll · Back Exit</string>
     <string name="use_gql_recent_messages">Load recent messages from Twitch when logged in</string>
+    <string name="tv_code_login_required_banner">Sign in with a TV code (twitch.tv/activate) as well to enable auto-claim for Channel Points &amp; Drops, rewards, polls, and predictions.</string>
+    <string name="tv_code_login_required_toast">This action requires TV code login (twitch.tv/activate).</string>
 </resources>

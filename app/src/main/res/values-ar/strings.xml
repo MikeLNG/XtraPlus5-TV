@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">الدردشة متوقفة · ▲▼ تمرير · OK الأحدث · رجوع خروج</string>
     <string name="tv_chat_scroll_hint_live">دردشة مباشرة · ▲▼ تمرير · رجوع خروج</string>
     <string name="use_gql_recent_messages">تحميل الرسائل الأخيرة من Twitch عند تسجيل الدخول</string>
+    <string name="tv_code_login_required_banner">سجّل الدخول أيضاً برمز التلفاز (twitch.tv/activate) لتفعيل الجمع التلقائي لنقاط القناة وDrops والمكافآت والاستطلاعات والتوقعات.</string>
+    <string name="tv_code_login_required_toast">يتطلب هذا الإجراء تسجيل الدخول برمز التلفاز (twitch.tv/activate).</string>
 </resources>

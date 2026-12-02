@@ -1567,4 +1567,6 @@
     <string name="tv_chat_scroll_hint_paused">Chat in pausa · ▲▼ Scorri · OK Recenti · Indietro Esci</string>
     <string name="tv_chat_scroll_hint_live">Chat in diretta · ▲▼ Scorri · Indietro Esci</string>
     <string name="use_gql_recent_messages">Carica messaggi recenti da Twitch quando sei connesso</string>
+    <string name="tv_code_login_required_banner">Accedi anche con un codice TV (twitch.tv/activate) per attivare la riscossione automatica di Punti Canale e Drop, premi, sondaggi e pronostici.</string>
+    <string name="tv_code_login_required_toast">Questa azione richiede l\'accesso tramite codice TV (twitch.tv/activate).</string>
 </resources>
