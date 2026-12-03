@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Swap 模式</string>
     <string name="tv_adblock_exp_new_stream_title">剛開播</string>
     <string name="tv_adblock_exp_temp_swap">暫時 Swap</string>
-    <string name="tv_home_followed_show_all">顯示所有直播中的已追隨頻道</string>
-    <string name="tv_home_followed_show_all_summary">在列內逐步載入所有直播中的已追隨頻道，不顯示「查看全部」卡片</string>
+    <string name="tv_home_followed_show_all">在所有列中載入更多實況</string>
+    <string name="tv_home_followed_show_all_summary">在每一列（已追隨、熱門、語言與分類）捲動時逐步載入更多實況，不顯示「查看全部」卡片</string>
     <string name="tv_home_row_offline_channels">離線的已追隨頻道</string>
     <string name="tv_hide_menu_stats">在側邊選單中隱藏統計</string>
     <string name="tv_hide_menu_stats_summary">從導覽列移除「統計」項目</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">登入時直接從 Twitch 載入最近訊息</string>
     <string name="tv_code_login_required_banner">請同時使用電視代碼（twitch.tv/activate）登入，以啟用頻道點數與掉寶自動領取、獎勵兌換、投票與預測功能。</string>
     <string name="tv_code_login_required_toast">此操作需要使用電視代碼登入（twitch.tv/activate）。</string>
+    <string name="tv_chat_scroll_hint_reply">聊天室已暫停 · ▲▼ 選擇 · OK 回覆 · 返回 退出</string>
+    <string name="tv_chat_reply_login_required">請登入 Twitch 以在聊天室回覆</string>
 </resources>

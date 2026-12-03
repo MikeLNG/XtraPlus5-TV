@@ -1169,8 +1169,8 @@
     <string name="tv_adblock_exp_fallback_swap">Swap modu</string>
     <string name="tv_adblock_exp_new_stream_title">Yayın başlangıcı</string>
     <string name="tv_adblock_exp_temp_swap">Geçici Swap</string>
-    <string name="tv_home_followed_show_all">Canlı takip edilen tüm kanalları göster</string>
-    <string name="tv_home_followed_show_all_summary">Tümünü gör kartı olmadan takip edilen tüm canlı yayınları satırda kademeli olarak yükler</string>
+    <string name="tv_home_followed_show_all">Tüm satırlarda daha fazla yayın yükle</string>
+    <string name="tv_home_followed_show_all_summary">Her satırda (Takip edilenler, Popüler, diller ve kategoriler) kaydırdıkça Tümünü gör kartı olmadan daha fazla canlı yayın yükler</string>
     <string name="tv_home_row_offline_channels">Çevrimdışı takip edilen kanallar</string>
     <string name="tv_hide_menu_stats">Yan menüde İstatistikler\'i gizle</string>
     <string name="tv_hide_menu_stats_summary">Gezinme çubuğundan İstatistikler öğesini kaldırır</string>
@@ -1570,4 +1570,6 @@
     <string name="use_gql_recent_messages">Giriş yapıldığında son mesajları Twitch\'ten yükle</string>
     <string name="tv_code_login_required_banner">Otomatik Kanal Puanı ve Drop toplama, ödüller, anketler ve tahminler için TV koduyla da (twitch.tv/activate) giriş yapın.</string>
     <string name="tv_code_login_required_toast">Bu işlem için TV koduyla giriş (twitch.tv/activate) gereklidir.</string>
+    <string name="tv_chat_scroll_hint_reply">Sohbet duraklatıldı · ▲▼ Seç · OK Yanıtla · Geri Çık</string>
+    <string name="tv_chat_reply_login_required">Sohbette yanıt vermek için Twitch\'e giriş yapın</string>
 </resources>

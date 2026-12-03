@@ -1169,8 +1169,8 @@
     <string name="tv_adblock_exp_fallback_swap">Mode Swap</string>
     <string name="tv_adblock_exp_new_stream_title">Awal siaran</string>
     <string name="tv_adblock_exp_temp_swap">Swap sementara</string>
-    <string name="tv_home_followed_show_all">Tampilkan semua saluran diikuti yang live</string>
-    <string name="tv_home_followed_show_all_summary">Muat semua siaran langsung diikuti secara bertahap di baris tanpa kartu Lihat semua</string>
+    <string name="tv_home_followed_show_all">Muat lebih banyak siaran di semua baris</string>
+    <string name="tv_home_followed_show_all_summary">Muat siaran langsung lainnya secara bertahap saat menggulir di setiap baris (Diikuti, Populer, bahasa, dan kategori) tanpa kartu Lihat semua</string>
     <string name="tv_home_row_offline_channels">Saluran diikuti yang offline</string>
     <string name="tv_hide_menu_stats">Sembunyikan Statistik di menu samping</string>
     <string name="tv_hide_menu_stats_summary">Menghapus menu Statistik dari bilah navigasi</string>
@@ -1570,4 +1570,6 @@
     <string name="use_gql_recent_messages">Muat pesan terbaru dari Twitch saat masuk</string>
     <string name="tv_code_login_required_banner">Masuk juga dengan kode TV (twitch.tv/activate) untuk mengaktifkan klaim otomatis Poin Channel &amp; Drop, hadiah, jajak pendapat, dan prediksi.</string>
     <string name="tv_code_login_required_toast">Tindakan ini memerlukan login kode TV (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">Obrolan dijeda · ▲▼ Pilih · OK Balas · Kembali Keluar</string>
+    <string name="tv_chat_reply_login_required">Masuk ke Twitch untuk membalas di obrolan</string>
 </resources>

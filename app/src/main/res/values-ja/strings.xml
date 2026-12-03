@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Swapモード</string>
     <string name="tv_adblock_exp_new_stream_title">配信開始直後</string>
     <string name="tv_adblock_exp_temp_swap">一時的なSwap</string>
-    <string name="tv_home_followed_show_all">フォロー中のライブチャンネルをすべて表示</string>
-    <string name="tv_home_followed_show_all_summary">「すべて表示」カードなしでフォロー中の全ライブを行内に順次読み込みます</string>
+    <string name="tv_home_followed_show_all">すべての行でさらに配信を読み込む</string>
+    <string name="tv_home_followed_show_all_summary">すべての行（フォロー中、人気、言語、カテゴリー）でスクロール時にライブ配信を順次読み込み、「すべて表示」カードを非表示にします</string>
     <string name="tv_home_row_offline_channels">オフラインのフォロー中チャンネル</string>
     <string name="tv_hide_menu_stats">サイドメニューの統計を非表示</string>
     <string name="tv_hide_menu_stats_summary">ナビゲーションバーから統計項目を削除します</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">ログイン時はTwitchから最近のメッセージを読み込む</string>
     <string name="tv_code_login_required_banner">チャンネルポイントやDropsの自動受け取り、報酬、投票、予想を有効にするには、TVコード（twitch.tv/activate）でもログインしてください。</string>
     <string name="tv_code_login_required_toast">この操作にはTVコードでのログイン（twitch.tv/activate）が必要です。</string>
+    <string name="tv_chat_scroll_hint_reply">チャット一時停止 · ▲▼ 選択 · OK 返信 · 戻る 終了</string>
+    <string name="tv_chat_reply_login_required">チャットで返信するにはTwitchにログインしてください</string>
 </resources>

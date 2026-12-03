@@ -217,6 +217,41 @@ class ChatAdapter(
         }
     }
 
+    var tvHighlightedMessageId: String? = null
+        private set
+
+    fun setTvHighlightedMessageId(messageId: String?, recyclerView: RecyclerView?) {
+        if (tvHighlightedMessageId == messageId) return
+        tvHighlightedMessageId = messageId
+        if (recyclerView == null) return
+        val childCount = recyclerView.childCount
+        for (i in 0 until childCount) {
+            val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i)) as? ViewHolder ?: continue
+            applyTvHighlightForeground(holder.textView, holder.boundMessage)
+        }
+    }
+
+    private fun applyTvHighlightForeground(tv: TextView, chatMessage: ChatMessage?) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) return
+        val targetId = tvHighlightedMessageId
+        val highlighted = !targetId.isNullOrBlank() &&
+            chatMessage != null &&
+            chatMessage.type == ChatMessage.USER_MESSAGE &&
+            chatMessage.id == targetId
+        if (highlighted) {
+            val density = tv.resources.displayMetrics.density
+            val accent = com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
+            val fill = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 48)
+            tv.foreground = android.graphics.drawable.GradientDrawable().apply {
+                setColor(fill)
+                cornerRadius = 6f * density
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), accent)
+            }
+        } else if (tv.foreground != null) {
+            tv.foreground = null
+        }
+    }
+
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
         val textView = itemView as TextView
@@ -261,6 +296,7 @@ class ChatAdapter(
                     maxLines = 1
                     ellipsize = null
                 }
+                applyTvHighlightForeground(this, chatMessage)
             }
         }
     }
