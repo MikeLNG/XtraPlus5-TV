@@ -70,6 +70,7 @@ import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.github.andreyasadchy.xtra.ui.settings.SettingsViewModel.Companion.SettingsViewModelFactory
 import com.github.andreyasadchy.xtra.ui.view.TvReorder
 import com.github.andreyasadchy.xtra.ui.view.TvUi
+import com.github.andreyasadchy.xtra.util.BufferPresets
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.UpdateInstallHelper
@@ -2183,8 +2184,41 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     class BufferSettingsFragment : MaterialPreferenceFragment() {
+        private fun syncBufferPreferences() {
+            val prefs = requireContext().prefs()
+            val preset = BufferPresets.resolvePreset(prefs)
+            val isCustom = preset == BufferPresets.PRESET_CUSTOM
+            findPreference<ListPreference>(C.PLAYER_BUFFER_PRESET)?.let { presetPref ->
+                if (presetPref.value != preset) {
+                    presetPref.value = preset
+                }
+            }
+            for (key in BufferPresets.MANUAL_KEYS) {
+                findPreference<EditTextPreference>(key)?.let { pref ->
+                    val current = prefs.getString(key, BufferPresets.defaultValueForKey(key)).orEmpty()
+                    if (pref.text != current) {
+                        pref.text = current
+                    }
+                    pref.isEnabled = isCustom
+                }
+            }
+        }
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.buffer_preferences, rootKey)
+            findPreference<ListPreference>(C.PLAYER_BUFFER_PRESET)?.setOnPreferenceChangeListener { _, newValue ->
+                val chosen = newValue as? String ?: return@setOnPreferenceChangeListener false
+                BufferPresets.applyPreset(requireContext().prefs(), chosen)
+                syncBufferPreferences()
+                true
+            }
+            findPreference<Preference>(C.PLAYER_BUFFER_RESET)?.setOnPreferenceClickListener {
+                BufferPresets.resetToDefault(requireContext().prefs())
+                syncBufferPreferences()
+                Toast.makeText(requireContext(), R.string.tv_buffer_reset_done, Toast.LENGTH_SHORT).show()
+                true
+            }
+            syncBufferPreferences()
         }
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -3117,6 +3151,7 @@ class SettingsActivity : AppCompatActivity() {
                         val isTvDevice = resources.getBoolean(R.bool.isTv)
                         // the settings hidden on this device are not found either
                         if (!it.isVisible ||
+                            it.key == C.PLAYER_BUFFER_WARNING ||
                             (isTvDevice && it.key in MaterialPreferenceFragment.TV_HIDDEN_KEYS)
                         ) {
                             return@forEach

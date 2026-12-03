@@ -153,6 +153,7 @@ import com.github.andreyasadchy.xtra.ui.tv.TvTheme
 import com.github.andreyasadchy.xtra.ui.tv.TvUpdateDialog
 import com.github.andreyasadchy.xtra.ui.tv.home.TvHomeRows
 import com.github.andreyasadchy.xtra.ui.view.TvVoice
+import com.github.andreyasadchy.xtra.util.BufferPresets
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.UpdateInstallHelper
@@ -287,6 +288,7 @@ class TvSettingsFragment : Fragment() {
 
     private sealed interface PrefNode {
         data class Header(val title: String) : PrefNode
+        data class Banner(val title: String, val message: String) : PrefNode
         data class Item(
             val key: String,
             val title: String,
@@ -1076,6 +1078,12 @@ class TvSettingsFragment : Fragment() {
                             counts[base] = n
                             if (n == 1) base else "${base}_$n"
                         }
+                        is PrefNode.Banner -> {
+                            val base = "bnr_${node.title}"
+                            val n = (counts[base] ?: 0) + 1
+                            counts[base] = n
+                            if (n == 1) base else "${base}_$n"
+                        }
                         is PrefNode.Item -> {
                             val base = "itm_${node.key.ifBlank { node.title }}_${node.locationBreadcrumb.orEmpty()}"
                             val n = (counts[base] ?: 0) + 1
@@ -1186,6 +1194,33 @@ class TvSettingsFragment : Fragment() {
                                             bottom = 2.dp,
                                         ),
                                     )
+                                }
+                                is PrefNode.Banner -> {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0x26F59E0B))
+                                            .border(1.dp, Color(0x80F59E0B), RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = node.title,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFFCD34D),
+                                        )
+                                        if (node.message.isNotBlank()) {
+                                            Text(
+                                                text = node.message,
+                                                fontSize = 12.5.sp,
+                                                lineHeight = 17.sp,
+                                                color = Color(0xFFE6FFFFFF),
+                                            )
+                                        }
+                                    }
                                 }
                                 is PrefNode.Item -> {
                                     val itemId = nodeIds[index]
@@ -2263,7 +2298,11 @@ class TvSettingsFragment : Fragment() {
                     }
                 }
                 is RawXmlEntry.Single -> {
-                    mapRawPreference(context, entry.item, xmlRes, proxyCount, caps)?.let { result.add(it) }
+                    if (entry.item.key == C.PLAYER_BUFFER_WARNING) {
+                        result.add(PrefNode.Banner(entry.item.title, entry.item.summary.orEmpty()))
+                    } else {
+                        mapRawPreference(context, entry.item, xmlRes, proxyCount, caps)?.let { result.add(it) }
+                    }
                 }
             }
         }
@@ -2330,6 +2369,7 @@ class TvSettingsFragment : Fragment() {
         caps: DeviceCaps,
     ): PrefNode.Item? {
         val key = raw.key
+        if (key == C.PLAYER_BUFFER_WARNING) return null
         if (key in MaterialPreferenceFragment.TV_HIDDEN_KEYS) return null
         if (xmlRes == R.xml.adblock_preferences && key == "video_swap_settings") return null
         if (xmlRes == R.xml.debug_preferences && (key == "video_swap_settings" || key == C.PLAYER_USE_VIDEO_SWAP || key == C.PLAYER_HIDE_ADS)) return null
@@ -2380,6 +2420,10 @@ class TvSettingsFragment : Fragment() {
                 enabled = !expOn && !swapPlusOn
                 disabledHint = { context.getString(R.string.tv_adblock_exp_proxies_disabled) }
             }
+            in BufferPresets.MANUAL_KEYS -> {
+                enabled = BufferPresets.isCustom(prefs)
+                disabledHint = { context.getString(R.string.tv_buffer_locked_hint) }
+            }
         }
 
         val title = when (key) {
@@ -2416,6 +2460,9 @@ class TvSettingsFragment : Fragment() {
                 var currentValue = if (key.isNotBlank() && prefs.contains(key)) prefs.getString(key, rk.defaultValue) else rk.defaultValue
 
                 when (key) {
+                    C.PLAYER_BUFFER_PRESET -> {
+                        currentValue = BufferPresets.resolvePreset(prefs)
+                    }
                     C.UI_LANGUAGE -> {
                         val lang = AppCompatDelegate.getApplicationLocales()
                         currentValue = if (lang.isEmpty) {
@@ -2762,6 +2809,8 @@ class TvSettingsFragment : Fragment() {
                         )
                     } else if (key == C.TV_RECENT_CHANNELS_FILTER) {
                         com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.setFilterMode(context, chosen)
+                    } else if (key == C.PLAYER_BUFFER_PRESET) {
+                        BufferPresets.applyPreset(context.prefs(), chosen)
                     } else {
                         val previous = context.prefs().getString(key, null)
                         context.prefs().edit { putString(key, chosen) }
@@ -2817,6 +2866,15 @@ class TvSettingsFragment : Fragment() {
 
     private fun handleActionClick(context: Context, item: PrefNode.Item) {
         when (item.key) {
+            C.PLAYER_BUFFER_RESET -> {
+                BufferPresets.resetToDefault(context.prefs())
+                com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
+                    context,
+                    R.string.tv_buffer_reset_done,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                refreshStamp.intValue++
+            }
             C.TV_CLEAR_RECENT_CHANNELS -> {
                 com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.clear(context)
                 com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
