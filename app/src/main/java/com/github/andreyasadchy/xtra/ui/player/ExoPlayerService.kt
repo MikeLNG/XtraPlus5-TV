@@ -228,29 +228,7 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private fun createLiveConfiguration(): MediaItem.LiveConfiguration =
-        MediaItem.LiveConfiguration.Builder().apply {
-            val rawMin = prefs().getString(C.PLAYER_LIVE_MIN_SPEED, "")?.toFloatOrNull()
-                ?.takeIf { it.isFinite() && it > 0f }
-                ?.coerceIn(0.01f, 10f)
-            val rawMax = prefs().getString(C.PLAYER_LIVE_MAX_SPEED, "")?.toFloatOrNull()
-                ?.takeIf { it.isFinite() && it > 0f }
-                ?.coerceIn(0.01f, 10f)
-            val safeMin = when {
-                rawMin != null -> rawMin
-                rawMax != null && rawMax < 0.97f -> rawMax
-                else -> null
-            }
-            val safeMax = when {
-                rawMax != null -> if (safeMin != null) rawMax.coerceAtLeast(safeMin) else rawMax
-                safeMin != null && safeMin > 1.02f -> safeMin
-                else -> null
-            }
-            safeMin?.let { setMinPlaybackSpeed(it) }
-            safeMax?.let { setMaxPlaybackSpeed(it) }
-            prefs().getString(C.PLAYER_LIVE_TARGET_OFFSET, "2000")?.toLongOrNull()
-                ?.coerceAtLeast(0L)
-                ?.let { setTargetOffsetMs(it) }
-        }.build()
+        buildLiveConfiguration(this)
 
     private fun createLivePlaybackSpeedControl(): LivePlaybackSpeedControl {
         val delegate = DefaultLivePlaybackSpeedControl.Builder().build()
@@ -806,14 +784,7 @@ class ExoPlayerService : BasePlaybackService() {
                                                     }
                                                     player.volume = 0f
                                                 }
-                                                secondaryPlayerTimerJob?.cancel()
-                                                secondaryPlayerTimerJob = lifecycleScope.launch {
-                                                    delay(3.minutes)
-                                                    proxyMediaPlaylist = false
-                                                    serviceListener?.toast(R.string.stopping_proxy, Toast.LENGTH_SHORT)
-                                                    stopSecondaryPlayer2()
-                                                    secondaryPlayerTimerJob = null
-                                                }
+                                                scheduleSecondaryPlayerSafetyTimeout(isProxy = true)
                                                 startSecondaryPlayer(true)
                                             }
                                         }
@@ -2820,28 +2791,30 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private fun isAdSegment(playlist: HlsMediaPlaylist, segment: HlsMediaPlaylist.Segment): Boolean {
-        return segment.let { segment ->
-            val title = segment.title.substringBefore('|')
-            if (title == "Amazon" || title == "Adform" || title == "DCM") {
-                true
-            } else {
-                val segmentStartTime = playlist.startTimeUs + segment.relativeStartTimeUs
-                playlist.interstitials.find { dateRange ->
-                    if (dateRange.id.startsWith("stitched-ad-")
-                        || dateRange.clientDefinedAttributes.find { it.name == "CLASS" }?.textValue == "twitch-stitched-ad"
-                        || dateRange.clientDefinedAttributes.find { it.name.startsWith("X-TV-TWITCH-AD-") } != null
-                    ) {
-                        val startTime = dateRange.startDateUnixUs
-                        val endTime = dateRange.endDateUnixUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }
-                            ?: dateRange.durationUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }?.let { startTime + it }
-                            ?: dateRange.plannedDurationUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }?.let { startTime + it }
-                        if (endTime != null) {
-                            segmentStartTime in startTime..<endTime
-                        } else false
-                    } else false
-                } != null
-            }
-        } == true
+        val segmentStartTime = playlist.startTimeUs + segment.relativeStartTimeUs
+        val adRanges = playlist.interstitials.mapNotNull { dateRange ->
+            val isAdRange = dateRange.id.startsWith("stitched-ad-", ignoreCase = true)
+                || dateRange.id.startsWith("ad-", ignoreCase = true)
+                || dateRange.id.startsWith("preroll-", ignoreCase = true)
+                || dateRange.id.startsWith("midroll-", ignoreCase = true)
+                || dateRange.clientDefinedAttributes.any {
+                    (it.name.equals("CLASS", ignoreCase = true) && it.textValue.equals("twitch-stitched-ad", ignoreCase = true))
+                        || it.name.startsWith("X-TV-TWITCH-AD-", ignoreCase = true)
+                }
+            if (!isAdRange) return@mapNotNull null
+            val startTime = dateRange.startDateUnixUs
+            if (startTime == androidx.media3.common.C.TIME_UNSET) return@mapNotNull null
+            val endTime = dateRange.endDateUnixUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }
+                ?: dateRange.durationUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }?.let { startTime + it }
+                ?: dateRange.plannedDurationUs.takeIf { it != androidx.media3.common.C.TIME_UNSET }?.let { startTime + it }
+            AdDateRangeWindow(startUs = startTime, endUs = endTime)
+        }
+        return isAdSegmentMeta(
+            segmentTitle = segment.title,
+            segmentUrl = segment.url,
+            segmentStartTimeUs = segmentStartTime,
+            adRanges = adRanges,
+        )
     }
 
     /** Changes with each stream played in this service: what the ad blocker started for a previous stream stops. */
@@ -2931,14 +2904,7 @@ class ExoPlayerService : BasePlaybackService() {
                             proxyMediaPlaylist -> {
                                 currentStreamProxy += 1
                                 if (streamProxyList?.getOrNull(currentStreamProxy) != null) {
-                                    secondaryPlayerTimerJob?.cancel()
-                                    secondaryPlayerTimerJob = lifecycleScope.launch {
-                                        delay(3.minutes)
-                                        proxyMediaPlaylist = false
-                                        serviceListener?.toast(R.string.stopping_proxy, Toast.LENGTH_SHORT)
-                                        stopSecondaryPlayer2()
-                                        secondaryPlayerTimerJob = null
-                                    }
+                                    scheduleSecondaryPlayerSafetyTimeout(isProxy = true)
                                     startSecondaryPlayer(true)
                                 } else {
                                     stopProxy = true
@@ -3284,37 +3250,37 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     /** The playlist address of a custom proxy for [channelLogin], with the parameters of Twitch added when asked. */
-    private fun customProxyUrl(proxy: CustomProxy, channelLogin: String): String? {
-        return proxy.url?.let { proxyUrl ->
-                    (proxyUrl.toUri().takeIf { it.host != null } ?: "https://$proxyUrl".toUri()).let { uri ->
-                        if (proxy.addQueryParams) {
-                            val source = uri.getQueryParameter("allow_source") == null
-                            val audio = uri.getQueryParameter("allow_audio_only") == null
-                            val lowLatency = uri.getQueryParameter("fast_bread") == null
-                            val unavailable = uri.getQueryParameter("include_unavailable") == null
-                            val supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264")
-                            val codecs = !supportedCodecs.isNullOrBlank() && uri.getQueryParameter("supported_codecs") == null
-                            if (source || audio || lowLatency || unavailable || codecs) {
-                                uri.buildUpon().apply {
-                                    if (source) {
-                                        appendQueryParameter("allow_source", "true")
-                                    }
-                                    if (audio) {
-                                        appendQueryParameter("allow_audio_only", "true")
-                                    }
-                                    if (lowLatency) {
-                                        appendQueryParameter("fast_bread", "true")
-                                    }
-                                    if (unavailable) {
-                                        appendQueryParameter("include_unavailable", "true")
-                                    }
-                                    if (codecs) {
-                                        appendQueryParameter("supported_codecs", supportedCodecs)
-                                    }
-                                }.build()
-                            } else uri
-                        } else uri
-                    }.toString().replace("\$channel", channelLogin)
+    private fun customProxyUrl(proxy: CustomProxy, channelLogin: String): String? =
+        buildCustomProxyUrl(this, proxy, channelLogin)
+
+    /**
+     * Safety upper bound for the ad-blocker secondary player: checks after 3 minutes and extends in 30s
+     * increments up to 7 minutes whenever Twitch is still serving an active multi-minute ad break.
+     */
+    private fun scheduleSecondaryPlayerSafetyTimeout(isProxy: Boolean) {
+        val generation = streamGeneration
+        val login = channelLogin
+        secondaryPlayerTimerJob?.cancel()
+        secondaryPlayerTimerJob = lifecycleScope.launch {
+            delay(3.minutes)
+            var waitedSec = 180
+            while (waitedSec < 420 && playingAds && generation == streamGeneration && channelLogin == login) {
+                delay(30_000L)
+                waitedSec += 30
+            }
+            if (generation != streamGeneration || channelLogin != login) {
+                secondaryPlayerTimerJob = null
+                return@launch
+            }
+            if (isProxy) {
+                proxyMediaPlaylist = false
+                serviceListener?.toast(R.string.stopping_proxy, Toast.LENGTH_SHORT)
+            } else {
+                videoSwapActive = false
+                serviceListener?.toast(R.string.stopping_video_swap, Toast.LENGTH_SHORT)
+            }
+            stopSecondaryPlayer2()
+            secondaryPlayerTimerJob = null
         }
     }
 
@@ -3359,14 +3325,7 @@ class ExoPlayerService : BasePlaybackService() {
             }
             player.volume = 0f
         }
-        secondaryPlayerTimerJob?.cancel()
-        secondaryPlayerTimerJob = lifecycleScope.launch {
-            delay(3.minutes)
-            videoSwapActive = false
-            serviceListener?.toast(R.string.stopping_video_swap, Toast.LENGTH_SHORT)
-            stopSecondaryPlayer2()
-            secondaryPlayerTimerJob = null
-        }
+        scheduleSecondaryPlayerSafetyTimeout(isProxy = false)
         startSecondaryPlayer(false, silentRetry = silentRetry)
     }
 
@@ -3375,14 +3334,7 @@ class ExoPlayerService : BasePlaybackService() {
         currentVideoSwapItem += 1
         skipFailedAdProxies()
         if (videoSwapList?.getOrNull(currentVideoSwapItem) != null) {
-            secondaryPlayerTimerJob?.cancel()
-            secondaryPlayerTimerJob = lifecycleScope.launch {
-                delay(3.minutes)
-                videoSwapActive = false
-                serviceListener?.toast(R.string.stopping_video_swap, Toast.LENGTH_SHORT)
-                stopSecondaryPlayer2()
-                secondaryPlayerTimerJob = null
-            }
+            scheduleSecondaryPlayerSafetyTimeout(isProxy = false)
             startSecondaryPlayer(false, silentRetry = silentRetry)
         } else {
             stopVideoSwap = true
@@ -4242,9 +4194,28 @@ class ExoPlayerService : BasePlaybackService() {
                     return true
                 }
                 val lastAdIdx = segments.indexOfLast { isAdSegment(playlist, it) }
+                if (lastAdIdx == segments.lastIndex) {
+                    // Fresh ad segment arrived at the live edge while draining — wait until live resumes.
+                    liveReadySteps = 0
+                    delay(100)
+                    continue
+                }
                 val posMs = p.currentPosition
-                val posUs = posMs * 1000
-                val currentIdx = segments.indexOfLast { it.relativeStartTimeUs <= posUs }
+                val timeline = p.currentTimeline
+                val windowStartMs = if (!timeline.isEmpty && p.currentMediaItemIndex in 0 until timeline.windowCount) {
+                    val win = Timeline.Window()
+                    timeline.getWindow(p.currentMediaItemIndex, win)
+                    win.windowStartTimeMs
+                } else {
+                    androidx.media3.common.C.TIME_UNSET
+                }
+                val currentIdx = resolveCurrentSegmentIndex(
+                    segmentRelativeStartUs = segments.map { it.relativeStartTimeUs },
+                    playlistStartTimeUs = playlist.startTimeUs,
+                    hasProgramDateTime = playlist.hasProgramDateTime,
+                    windowStartTimeMs = windowStartMs,
+                    currentPositionMs = posMs,
+                )
                 val onLiveSegment = currentIdx > lastAdIdx &&
                     currentIdx >= 0 &&
                     !isAdSegment(playlist, segments[currentIdx]) &&
@@ -4257,9 +4228,15 @@ class ExoPlayerService : BasePlaybackService() {
                         return true
                     }
                 } else {
+                    liveReadySteps = 0
                     if (lastAdIdx + 1 < segments.size) {
-                        val firstLiveStartMs = segments[lastAdIdx + 1].relativeStartTimeUs / 1000
-                        val remainingMs = (firstLiveStartMs - posMs).coerceAtLeast(0L)
+                        val firstLiveSeg = segments[lastAdIdx + 1]
+                        val remainingMs = if (playlist.hasProgramDateTime && windowStartMs != androidx.media3.common.C.TIME_UNSET && playlist.startTimeUs > 0L) {
+                            val targetEpochMs = (playlist.startTimeUs + firstLiveSeg.relativeStartTimeUs) / 1000L
+                            (targetEpochMs - (windowStartMs + posMs)).coerceAtLeast(0L)
+                        } else {
+                            (firstLiveSeg.relativeStartTimeUs / 1000L - posMs).coerceAtLeast(0L)
+                        }
                         if (initialGapMs <= 0L && remainingMs > 0L) {
                             initialGapMs = remainingMs
                         }
@@ -4270,6 +4247,17 @@ class ExoPlayerService : BasePlaybackService() {
                     }
                 }
                 delay(100)
+            }
+            val p = player
+            val playlist = (p?.currentManifest as? HlsManifest)?.mediaPlaylist
+            if (p != null && playlist != null && playlist.segments.isNotEmpty() && !playingAds && generation == streamGeneration && channelLogin == login) {
+                val lastAdIdx = playlist.segments.indexOfLast { isAdSegment(playlist, it) }
+                if (lastAdIdx == playlist.segments.lastIndex) {
+                    return false
+                }
+                // Still behind/inside buffered ad segments after drain timeout: jump cleanly to the live edge.
+                p.setPlaybackSpeed(1f)
+                p.seekToDefaultPosition()
             }
             return !playingAds && generation == streamGeneration && channelLogin == login
         } finally {
@@ -5877,6 +5865,135 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     companion object {
+        internal data class AdDateRangeWindow(val startUs: Long, val endUs: Long?)
+
+        private val KNOWN_AD_BRANDS = setOf(
+            "amazon", "adform", "dcm", "doubleclick", "freewheel", "innovid",
+            "extremereach", "sizmek", "twitch", "google", "spotx", "magnite",
+            "pubmatic", "xandr", "springserve", "flashtalking", "jivox", "celtra", "vast",
+        )
+
+        /**
+         * Classifies an HLS segment as ad vs live content for classic Swap / Proxy ad blocking,
+         * matching stitched segment URLs, open or bounded ad DATERANGEs, and Twitch ad #EXTINF titles.
+         */
+        internal fun isAdSegmentMeta(
+            segmentTitle: String?,
+            segmentUrl: String?,
+            segmentStartTimeUs: Long,
+            adRanges: List<AdDateRangeWindow>,
+        ): Boolean {
+            val url = segmentUrl?.lowercase().orEmpty()
+            if (url.contains("/stitched/") || url.contains("stitched-ad") || url.contains("twitch-stitched-ad")) {
+                return true
+            }
+            val rawTitle = segmentTitle?.trim().orEmpty()
+            val isExplicitLiveTitle = rawTitle.equals("live", ignoreCase = true)
+            if (rawTitle.isNotEmpty() && !isExplicitLiveTitle) {
+                val prefix = rawTitle.substringBefore('|').trim().lowercase()
+                if (prefix in KNOWN_AD_BRANDS ||
+                    (rawTitle.contains('|') && !prefix.startsWith("live")) ||
+                    rawTitle.contains("stitched", ignoreCase = true) ||
+                    rawTitle.contains("commercial", ignoreCase = true) ||
+                    rawTitle.contains("preroll", ignoreCase = true) ||
+                    rawTitle.contains("midroll", ignoreCase = true)
+                ) {
+                    return true
+                }
+            }
+            for (range in adRanges) {
+                val endUs = range.endUs
+                if (endUs != null) {
+                    if (segmentStartTimeUs in range.startUs..<endUs) return true
+                } else if (!isExplicitLiveTitle && segmentStartTimeUs >= range.startUs) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        /**
+         * Resolves which playlist segment [currentPositionMs] is playing in, using epoch timestamps when
+         * `EXT-X-PROGRAM-DATE-TIME` and `windowStartTimeMs` are available so buffered ad segments that
+         * have already slid off the playlist return `-1` instead of falsely matching `segments.lastIndex`.
+         */
+        internal fun resolveCurrentSegmentIndex(
+            segmentRelativeStartUs: List<Long>,
+            playlistStartTimeUs: Long,
+            hasProgramDateTime: Boolean,
+            windowStartTimeMs: Long,
+            currentPositionMs: Long,
+        ): Int {
+            if (segmentRelativeStartUs.isEmpty()) return -1
+            if (hasProgramDateTime &&
+                windowStartTimeMs != androidx.media3.common.C.TIME_UNSET &&
+                playlistStartTimeUs > 0L
+            ) {
+                val posEpochUs = (windowStartTimeMs + currentPositionMs) * 1000L
+                return segmentRelativeStartUs.indexOfLast { relStartUs ->
+                    playlistStartTimeUs + relStartUs <= posEpochUs
+                }
+            }
+            val posUs = currentPositionMs * 1000L
+            return segmentRelativeStartUs.indexOfLast { it <= posUs }
+        }
+
+        /** Builds the live playback configuration from the user's preferences (shared by main player and PiP). */
+        fun buildLiveConfiguration(context: android.content.Context): MediaItem.LiveConfiguration =
+            MediaItem.LiveConfiguration.Builder().apply {
+                val prefs = context.prefs()
+                val rawMin = prefs.getString(C.PLAYER_LIVE_MIN_SPEED, "")?.trim()?.toFloatOrNull()
+                    ?.takeIf { it.isFinite() && it > 0f }
+                    ?.coerceIn(0.01f, 10f)
+                val rawMax = prefs.getString(C.PLAYER_LIVE_MAX_SPEED, "")?.trim()?.toFloatOrNull()
+                    ?.takeIf { it.isFinite() && it > 0f }
+                    ?.coerceIn(0.01f, 10f)
+                val safeMin = when {
+                    rawMin != null -> rawMin
+                    rawMax != null && rawMax < 0.97f -> rawMax
+                    else -> null
+                }
+                val safeMax = when {
+                    rawMax != null -> if (safeMin != null) rawMax.coerceAtLeast(safeMin) else rawMax
+                    safeMin != null && safeMin > 1.02f -> safeMin
+                    else -> null
+                }
+                safeMin?.let { setMinPlaybackSpeed(it) }
+                safeMax?.let { setMaxPlaybackSpeed(it) }
+                prefs.getString(C.PLAYER_LIVE_TARGET_OFFSET, "2000")?.trim()?.toLongOrNull()
+                    ?.coerceAtLeast(0L)
+                    ?.let { setTargetOffsetMs(it) }
+            }.build()
+
+        /** Builds the playlist URL of a [CustomProxy] for [channelLogin], appending Twitch query params when requested. */
+        fun buildCustomProxyUrl(
+            context: android.content.Context,
+            proxy: CustomProxy,
+            channelLogin: String,
+        ): String? {
+            return proxy.url?.let { proxyUrl ->
+                (proxyUrl.toUri().takeIf { it.host != null } ?: "https://$proxyUrl".toUri()).let { uri ->
+                    if (proxy.addQueryParams) {
+                        val source = uri.getQueryParameter("allow_source") == null
+                        val audio = uri.getQueryParameter("allow_audio_only") == null
+                        val lowLatency = uri.getQueryParameter("fast_bread") == null
+                        val unavailable = uri.getQueryParameter("include_unavailable") == null
+                        val supportedCodecs = context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264")
+                        val codecs = !supportedCodecs.isNullOrBlank() && uri.getQueryParameter("supported_codecs") == null
+                        if (source || audio || lowLatency || unavailable || codecs) {
+                            uri.buildUpon().apply {
+                                if (source) appendQueryParameter("allow_source", "true")
+                                if (audio) appendQueryParameter("allow_audio_only", "true")
+                                if (lowLatency) appendQueryParameter("fast_bread", "true")
+                                if (unavailable) appendQueryParameter("include_unavailable", "true")
+                                if (codecs) appendQueryParameter("supported_codecs", supportedCodecs)
+                            }.build()
+                        } else uri
+                    } else uri
+                }.toString().replace("\$channel", channelLogin)
+            }
+        }
+
         private fun getStreamTokenHeaders(
             context: android.content.Context,
             platform: String?,
