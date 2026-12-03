@@ -4,6 +4,7 @@
 - **Progressive Loading Across All Home Stream Rows**:
   - Updated the home setting (*Load more streams in all rows*, reusing the existing preference key for full backup compatibility) so **Popular**, **Language**, and **Pinned Category** rows progressively load more streams as you scroll horizontally — just like *Followed live* — without leaving the home screen.
   - Deduplicates channels, clears cursors on refresh, and enforces a safe per-row memory cap (300 streams) to keep RAM usage flat.
+  - Optimized thumbnail & avatar loading during fast prolonged scrolling (instant cache hits + 90 ms network debounce to avoid HTTP/2 stream floods, higher per-host OkHttp concurrency, and shorter placeholder checks with bounded caches).
 - **Direct Chat Message Replies with the TV Remote**:
   - Extended the TV chat scrolling mode with a message selection highlight: press **Up / Down** to step across replyable chat messages (skipping system notices and reply headers), **Page / Channel Up & Down** to jump faster, **OK** to open the TV chat composer pre-filled with a dismissible *"Replying to @User"* banner, and **Back** to exit cleanly.
 - **Polish Language Support (`pl`)**:

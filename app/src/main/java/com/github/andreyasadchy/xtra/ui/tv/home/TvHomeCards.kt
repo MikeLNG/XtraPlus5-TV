@@ -329,7 +329,12 @@ internal fun StreamCard(
                 AsyncImage(
                     // smaller thumbnails than the 1280x720 of the lists, the cards are small
                     // the minute is in the address (TvThumbnails): the newest thumbnail of Twitch, loaded again each minute
-                    model = rememberSizedImageRequest(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")), 480, 270),
+                    model = rememberSizedImageRequest(
+                        com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail?.replace("1280x720", "640x360")),
+                        480,
+                        270,
+                        deferNetworkMs = 90L,
+                    ),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -495,7 +500,7 @@ internal fun StreamCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AsyncImage(
-                    model = rememberSizedImageRequest(stream.channelImage, 96, 96),
+                    model = rememberSizedImageRequest(stream.channelImage, 96, 96, deferNetworkMs = 90L),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -704,13 +709,29 @@ internal fun VideoRow(
 }
 
 @Composable
-internal fun rememberSizedImageRequest(data: Any?, width: Int, height: Int): Any? {
+internal fun rememberSizedImageRequest(data: Any?, width: Int, height: Int, deferNetworkMs: Long = 0L): Any? {
     if (data == null) return null
     val ctx = LocalContext.current
-    return remember(ctx, data, width, height) {
+    if (deferNetworkMs <= 0L) {
+        return remember(ctx, data, width, height) {
+            ImageRequest.Builder(ctx)
+                .data(data)
+                .size(width, height)
+                .build()
+        }
+    }
+    var allowNetwork by remember(data) { mutableStateOf(false) }
+    LaunchedEffect(data, deferNetworkMs) {
+        if (!allowNetwork) {
+            kotlinx.coroutines.delay(deferNetworkMs)
+            allowNetwork = true
+        }
+    }
+    return remember(ctx, data, width, height, allowNetwork) {
         ImageRequest.Builder(ctx)
             .data(data)
             .size(width, height)
+            .networkCachePolicy(if (allowNetwork) coil3.request.CachePolicy.ENABLED else coil3.request.CachePolicy.DISABLED)
             .build()
     }
 }
