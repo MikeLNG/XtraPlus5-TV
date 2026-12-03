@@ -36,12 +36,6 @@
         <item quantity="many">%d minut</item>
         <item quantity="other">%d minuty</item>
     </plurals>
-    <plurals name="mtrl_badge_content_description">
-        <item quantity="one">%d nowe powiadomienie</item>
-        <item quantity="few">%d nowe powiadomienia</item>
-        <item quantity="many">%d nowych powiadomień</item>
-        <item quantity="other">%d nowego powiadomienia</item>
-    </plurals>
     <plurals name="tags">
         <item quantity="one">Tag: %s</item>
         <item quantity="few">Tagi: %s</item>
