@@ -1059,11 +1059,183 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
+    /** TV-only: reply target metadata for a highlighted chat message. */
+    data class TvReplyTarget(
+        val id: String,
+        val userName: String,
+        val preview: String,
+    )
+
+    private fun isTvReplyable(msg: ChatMessage): Boolean =
+        msg.type == ChatMessage.USER_MESSAGE &&
+            !msg.id.isNullOrBlank() &&
+            !msg.deleted &&
+            (!msg.userName.isNullOrBlank() || !msg.userLogin.isNullOrBlank())
+
+    private fun toTvReplyTarget(msg: ChatMessage): TvReplyTarget? {
+        val id = msg.id?.takeIf { it.isNotBlank() } ?: return null
+        val display = msg.userName?.takeIf { it.isNotBlank() }
+            ?: msg.userLogin?.takeIf { it.isNotBlank() }
+            ?: return null
+        val snippet = (msg.message ?: msg.systemMsg).orEmpty()
+            .replace('\n', ' ')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(80)
+        return TvReplyTarget(id = id, userName = display, preview = snippet)
+    }
+
+    private fun ensureTvIndexVisible(recyclerView: RecyclerView, index: Int) {
+        val lm = recyclerView.layoutManager as? LinearLayoutManager ?: run {
+            recyclerView.scrollToPosition(index)
+            return
+        }
+        val firstComplete = lm.findFirstCompletelyVisibleItemPosition()
+        val lastComplete = lm.findLastCompletelyVisibleItemPosition()
+        if (firstComplete == RecyclerView.NO_POSITION || lastComplete == RecyclerView.NO_POSITION) {
+            recyclerView.scrollToPosition(index)
+            return
+        }
+        val pad = (recyclerView.height * 0.12f).toInt().coerceAtLeast(0)
+        if (index < firstComplete) {
+            lm.scrollToPositionWithOffset(index, pad)
+        } else if (index > lastComplete) {
+            recyclerView.scrollToPosition(index)
+        }
+    }
+
+    /** TV-only: highlights the newest visible replyable chat message when entering scroll/select mode. */
+    fun initTvSelectedMessage(): Boolean {
+        val b = _binding ?: return false
+        val lm = b.recyclerView.layoutManager as? LinearLayoutManager
+        val chosenId = synchronized(viewModel.chatMessages) {
+            val list = viewModel.chatMessages
+            if (list.isEmpty()) return@synchronized null
+            val lastVis = lm?.findLastVisibleItemPosition()
+                ?.takeIf { it in list.indices }
+                ?: list.lastIndex
+            val firstVis = lm?.findFirstVisibleItemPosition()
+                ?.takeIf { it in list.indices }
+                ?: 0
+            // Prefer the bottom-most visible replyable message; fall back to newest in list.
+            var found: String? = null
+            for (i in lastVis downTo firstVis) {
+                if (isTvReplyable(list[i])) {
+                    found = list[i].id
+                    break
+                }
+            }
+            if (found == null) {
+                for (i in list.lastIndex downTo 0) {
+                    if (isTvReplyable(list[i])) {
+                        found = list[i].id
+                        break
+                    }
+                }
+            }
+            found
+        }
+        adapter?.setTvHighlightedMessageId(chosenId, b.recyclerView)
+        return chosenId != null
+    }
+
+    /**
+     * TV-only: moves message highlight up ([direction] < 0, older) or down ([direction] > 0, newer)
+     * across replyable chat messages and keeps the selected message cleanly visible.
+     * Returns true if a replyable message is highlighted after stepping.
+     */
+    fun stepTvSelectedMessage(direction: Int): Boolean {
+        val b = _binding ?: return false
+        val currentId = adapter?.tvHighlightedMessageId
+        val result: Pair<Int, String>? = synchronized(viewModel.chatMessages) {
+            val list = viewModel.chatMessages
+            if (list.isEmpty()) return@synchronized null
+            val currentIdx = if (!currentId.isNullOrBlank()) {
+                list.indexOfLast { it.type == ChatMessage.USER_MESSAGE && it.id == currentId }
+            } else {
+                -1
+            }
+            if (currentIdx < 0) {
+                val fallbackIdx = list.indexOfLast { isTvReplyable(it) }
+                if (fallbackIdx >= 0) fallbackIdx to list[fallbackIdx].id!! else null
+            } else if (direction < 0) {
+                var target = -1
+                for (i in (currentIdx - 1) downTo 0) {
+                    if (isTvReplyable(list[i])) {
+                        target = i
+                        break
+                    }
+                }
+                if (target >= 0) target to list[target].id!! else currentIdx to list[currentIdx].id!!
+            } else {
+                var target = -1
+                for (i in (currentIdx + 1) until list.size) {
+                    if (isTvReplyable(list[i])) {
+                        target = i
+                        break
+                    }
+                }
+                if (target >= 0) target to list[target].id!! else currentIdx to list[currentIdx].id!!
+            }
+        }
+        if (result == null) return false
+        val (targetIndex, targetId) = result
+        tvScrollPaused = true
+        adapter?.setTvHighlightedMessageId(targetId, b.recyclerView)
+        ensureTvIndexVisible(b.recyclerView, targetIndex)
+        b.btnDown.isVisible = b.recyclerView.canScrollVertically(1) && adapter?.singleLine != true
+        return true
+    }
+
+    /** TV-only: snaps message highlight to a visible replyable message after a Page Up/Down jump. */
+    fun snapTvSelectedMessageToViewport(preferTop: Boolean): Boolean {
+        val b = _binding ?: return false
+        val lm = b.recyclerView.layoutManager as? LinearLayoutManager ?: return false
+        val chosenId = synchronized(viewModel.chatMessages) {
+            val list = viewModel.chatMessages
+            if (list.isEmpty()) return@synchronized null
+            val firstVis = lm.findFirstVisibleItemPosition().coerceIn(0, list.lastIndex)
+            val lastVis = lm.findLastVisibleItemPosition().coerceIn(firstVis, list.lastIndex)
+            if (preferTop) {
+                for (i in firstVis..lastVis) {
+                    if (isTvReplyable(list[i])) return@synchronized list[i].id
+                }
+            } else {
+                for (i in lastVis downTo firstVis) {
+                    if (isTvReplyable(list[i])) return@synchronized list[i].id
+                }
+            }
+            null
+        }
+        if (chosenId != null) {
+            adapter?.setTvHighlightedMessageId(chosenId, b.recyclerView)
+            return true
+        }
+        return adapter?.tvHighlightedMessageId != null
+    }
+
+    /** TV-only: returns the currently highlighted replyable chat message, if any. */
+    fun getTvSelectedMessage(): TvReplyTarget? {
+        val currentId = adapter?.tvHighlightedMessageId?.takeIf { it.isNotBlank() } ?: return null
+        return synchronized(viewModel.chatMessages) {
+            val msg = viewModel.chatMessages.lastOrNull { it.type == ChatMessage.USER_MESSAGE && it.id == currentId }
+                ?: return@synchronized null
+            if (!isTvReplyable(msg)) return@synchronized null
+            toTvReplyTarget(msg)
+        }
+    }
+
+    /** TV-only: clears any active chat message highlight. */
+    fun clearTvSelectedMessage() {
+        adapter?.setTvHighlightedMessageId(null, _binding?.recyclerView)
+    }
+
     /** TV-only: pauses or resumes automatic scrolling to latest chat messages. */
     fun setTvScrollPaused(paused: Boolean) {
         tvScrollPaused = paused
         val b = _binding ?: return
         if (!paused) {
+            clearTvSelectedMessage()
             scrollTvChatToBottom()
         } else {
             b.btnDown.isVisible = b.recyclerView.canScrollVertically(1) && adapter?.singleLine != true

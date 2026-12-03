@@ -3854,7 +3854,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             cornerRadius = 10f * density
         }
         chatFragment?.setTvScrollPaused(true)
-        updateTvChatScrollHint(paused = true)
+        val hasReplySelection = playbackService?.type == BasePlaybackService.STREAM &&
+            chatFragment?.initTvSelectedMessage() == true
+        updateTvChatScrollHint(paused = true, replySelect = hasReplySelection)
     }
 
     fun exitTvChatScrollMode() {
@@ -3868,10 +3870,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (_binding != null && !tvChatFreeMoving) {
             binding.chatLayout.foreground = null
         }
+        chatFragment?.clearTvSelectedMessage()
         chatFragment?.setTvScrollPaused(false)
     }
 
-    private fun updateTvChatScrollHint(paused: Boolean) {
+    private fun updateTvChatScrollHint(paused: Boolean, replySelect: Boolean = false) {
         val b = _binding ?: return
         val ctx = context ?: return
         val density = resources.displayMetrics.density
@@ -3903,7 +3906,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             tvChatScrollHintView = this
         }
         pill.text = getString(
-            if (paused) R.string.tv_chat_scroll_hint_paused else R.string.tv_chat_scroll_hint_live
+            when {
+                replySelect -> R.string.tv_chat_scroll_hint_reply
+                paused -> R.string.tv_chat_scroll_hint_paused
+                else -> R.string.tv_chat_scroll_hint_live
+            }
         )
         pill.visibility = View.VISIBLE
     }
@@ -3926,20 +3933,26 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             return true
         }
         val density = resources.displayMetrics.density
+        val isLiveStream = playbackService?.type == BasePlaybackService.STREAM
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    val stepDp = when {
-                        event.repeatCount <= 0 -> 48f
-                        event.repeatCount <= 4 -> 72f
-                        event.repeatCount <= 12 -> 104f
-                        else -> 140f
+                    val up = event.keyCode == KeyEvent.KEYCODE_DPAD_UP
+                    if (isLiveStream && chatFragment?.stepTvSelectedMessage(if (up) -1 else 1) == true) {
+                        updateTvChatScrollHint(paused = true, replySelect = true)
+                    } else {
+                        val stepDp = when {
+                            event.repeatCount <= 0 -> 48f
+                            event.repeatCount <= 4 -> 72f
+                            event.repeatCount <= 12 -> 104f
+                            else -> 140f
+                        }
+                        val stepPx = maxOf(1, kotlin.math.round(stepDp * density).toInt())
+                        val delta = if (up) -stepPx else stepPx
+                        val atBottom = chatFragment?.scrollTvChatBy(delta) ?: true
+                        updateTvChatScrollHint(paused = !atBottom, replySelect = false)
                     }
-                    val stepPx = maxOf(1, kotlin.math.round(stepDp * density).toInt())
-                    val delta = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) -stepPx else stepPx
-                    val atBottom = chatFragment?.scrollTvChatBy(delta) ?: true
-                    updateTvChatScrollHint(paused = !atBottom)
                 }
                 return true
             }
@@ -3953,7 +3966,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     val stepPx = maxOf(1, (vh * 0.75f).toInt())
                     val up = event.keyCode == KeyEvent.KEYCODE_PAGE_UP || event.keyCode == KeyEvent.KEYCODE_CHANNEL_UP
                     val atBottom = chatFragment?.scrollTvChatBy(if (up) -stepPx else stepPx) ?: true
-                    updateTvChatScrollHint(paused = !atBottom)
+                    val snapped = isLiveStream && chatFragment?.snapTvSelectedMessageToViewport(preferTop = up) == true
+                    updateTvChatScrollHint(paused = !atBottom || snapped, replySelect = snapped)
                 }
                 return true
             }
@@ -3964,7 +3978,21 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     tvChatScrollCenterDown = true
                 } else if (event.action == KeyEvent.ACTION_UP && tvChatScrollCenterDown) {
                     tvChatScrollCenterDown = false
-                    if (chatFragment?.isTvChatAtBottom() == false) {
+                    val selectedReply = if (isLiveStream) chatFragment?.getTvSelectedMessage() else null
+                    if (selectedReply != null) {
+                        val hasAccount = !ctx.tokenPrefs().getString(C.USER_ID, null).isNullOrBlank()
+                        if (!hasAccount) {
+                            Toast.makeText(ctx, R.string.tv_chat_reply_login_required, Toast.LENGTH_SHORT).show()
+                        } else {
+                            val lock = computeTvChatLockState()
+                            if (lock != null) {
+                                Toast.makeText(ctx, lock.message, Toast.LENGTH_SHORT).show()
+                            } else {
+                                exitTvChatScrollMode()
+                                showChatComposer(replyTarget = selectedReply)
+                            }
+                        }
+                    } else if (chatFragment?.isTvChatAtBottom() == false) {
                         chatFragment?.scrollTvChatToBottom()
                         updateTvChatScrollHint(paused = false)
                     } else {
@@ -5464,8 +5492,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     /** TV: write a chat message in a compact smoked-glass pill anchored directly above the Chat button (matching TvVolumePill). */
-    private fun showChatComposer() {
+    private fun showChatComposer(replyTarget: ChatFragment.TvReplyTarget? = null) {
         val emoteGroupsState = androidx.compose.runtime.mutableStateOf(chatFragment?.getTvEmoteGroups().orEmpty())
+        val activeReplyState = androidx.compose.runtime.mutableStateOf(replyTarget)
         val density = resources.displayMetrics.density
         var anchorCenterX: Float? = null
         var anchorBottomMargin: Float? = null
@@ -5509,6 +5538,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
             val qrConnected by com.github.andreyasadchy.xtra.ui.tv.TvChatQrCompanion.connectedClients.collectAsState()
             val canShowQr = playbackService?.type == BasePlaybackService.STREAM
+            val activeReply = activeReplyState.value
+            val replyLabel = activeReply?.let { target ->
+                val base = getString(R.string.tv_chat_qr_replying_to, "@${target.userName}")
+                if (target.preview.isNotEmpty()) "$base · ${target.preview}" else base
+            }
             com.github.andreyasadchy.xtra.ui.tv.ChatComposer(
                 title = getString(R.string.tv_write_message),
                 hint = getString(R.string.tv_message_hint),
@@ -5525,9 +5559,13 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 } else null,
                 qrConnectedCount = qrConnected,
+                replyLabel = replyLabel,
+                onClearReply = if (activeReply != null) {
+                    { activeReplyState.value = null }
+                } else null,
             ) { text ->
                 if (text.isNotBlank()) {
-                    chatFragment?.sendExternalMessage(text)
+                    chatFragment?.sendExternalMessage(text, activeReplyState.value?.id)
                 }
                 dismiss()
             }

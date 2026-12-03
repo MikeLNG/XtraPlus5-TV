@@ -12,6 +12,7 @@
     <string name="lang_gl" translatable="false">Galego</string>
     <string name="lang_in" translatable="false">Indonesia</string>
     <string name="lang_it" translatable="false">Italiano</string>
+    <string name="lang_pl" translatable="false">Polski</string>
     <string name="lang_pt_br" translatable="false">Português - Brasil</string>
     <string name="lang_tr" translatable="false">Türkçe</string>
     <string name="lang_ru" translatable="false">Русский</string>
@@ -1188,8 +1189,8 @@
     <string name="tv_adblock_exp_fallback_swap">Swap mode</string>
     <string name="tv_adblock_exp_new_stream_title">New stream</string>
     <string name="tv_adblock_exp_temp_swap">Temporary Swap</string>
-    <string name="tv_home_followed_show_all">Show all live followed channels</string>
-    <string name="tv_home_followed_show_all_summary">Load all live followed channels progressively in the row without a See all card</string>
+    <string name="tv_home_followed_show_all">Load more streams in all rows</string>
+    <string name="tv_home_followed_show_all_summary">Progressively load more live streams as you scroll in every row (Followed, Popular, languages, and categories) without a See all card</string>
     <string name="tv_home_row_offline_channels">Offline followed channels</string>
     <string name="tv_hide_menu_stats">Hide Statistics in side menu</string>
     <string name="tv_hide_menu_stats_summary">Removes the Statistics entry from the navigation bar</string>
@@ -1589,4 +1590,6 @@
     <string name="use_gql_recent_messages">Load recent messages from Twitch when logged in</string>
     <string name="tv_code_login_required_banner">Sign in with a TV code (twitch.tv/activate) as well to enable auto-claim for Channel Points &amp; Drops, rewards, polls, and predictions.</string>
     <string name="tv_code_login_required_toast">This action requires TV code login (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">Chat paused · ▲▼ Select · OK Reply · Back Exit</string>
+    <string name="tv_chat_reply_login_required">Sign in to Twitch to reply in chat</string>
 </resources>

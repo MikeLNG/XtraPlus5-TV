@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Swap 模式</string>
     <string name="tv_adblock_exp_new_stream_title">刚开播</string>
     <string name="tv_adblock_exp_temp_swap">临时 Swap</string>
-    <string name="tv_home_followed_show_all">显示所有直播中的已关注频道</string>
-    <string name="tv_home_followed_show_all_summary">在行内逐步加载所有直播中的已关注频道，不显示“查看全部”卡片</string>
+    <string name="tv_home_followed_show_all">在所有行中加载更多直播</string>
+    <string name="tv_home_followed_show_all_summary">在每一行（已关注、热门、语言和分类）滚动时逐步加载更多直播，不显示“查看全部”卡片</string>
     <string name="tv_home_row_offline_channels">未开播的已关注频道</string>
     <string name="tv_hide_menu_stats">在侧边菜单中隐藏统计</string>
     <string name="tv_hide_menu_stats_summary">从导航栏移除“统计”入口</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">登录时直接从 Twitch 加载最近消息</string>
     <string name="tv_code_login_required_banner">请同时使用电视代码（twitch.tv/activate）登录，以启用频道点数和掉宝自动领取、奖励兑换、投票和竞猜功能。</string>
     <string name="tv_code_login_required_toast">此操作需要使用电视代码登录（twitch.tv/activate）。</string>
+    <string name="tv_chat_scroll_hint_reply">聊天已暂停 · ▲▼ 选择 · OK 回复 · 返回 退出</string>
+    <string name="tv_chat_reply_login_required">请登录 Twitch 后在聊天中回复</string>
 </resources>

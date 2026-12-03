@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Modalità Swap</string>
     <string name="tv_adblock_exp_new_stream_title">Inizio live</string>
     <string name="tv_adblock_exp_temp_swap">Swap temporaneo</string>
-    <string name="tv_home_followed_show_all">Mostra tutti i canali seguiti dal vivo</string>
-    <string name="tv_home_followed_show_all_summary">Carica progressivamente tutte le live seguite nella riga senza scheda «Mostra tutto»</string>
+    <string name="tv_home_followed_show_all">Carica più live in tutte le righe</string>
+    <string name="tv_home_followed_show_all_summary">Carica progressivamente altri stream live scorrendo in ogni riga (Seguiti, Popolari, lingue e categorie) senza la scheda Vedi tutto</string>
     <string name="tv_home_row_offline_channels">Canali seguiti offline</string>
     <string name="tv_hide_menu_stats">Nascondi Statistiche nel menu laterale</string>
     <string name="tv_hide_menu_stats_summary">Rimuove la voce Statistiche dalla barra di navigazione</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">Carica messaggi recenti da Twitch quando sei connesso</string>
     <string name="tv_code_login_required_banner">Accedi anche con un codice TV (twitch.tv/activate) per attivare la riscossione automatica di Punti Canale e Drop, premi, sondaggi e pronostici.</string>
     <string name="tv_code_login_required_toast">Questa azione richiede l\'accesso tramite codice TV (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">Chat in pausa · ▲▼ Seleziona · OK Rispondi · Indietro Esci</string>
+    <string name="tv_chat_reply_login_required">Accedi a Twitch per rispondere in chat</string>
 </resources>

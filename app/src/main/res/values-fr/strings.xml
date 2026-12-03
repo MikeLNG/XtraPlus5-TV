@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Mode Swap</string>
     <string name="tv_adblock_exp_new_stream_title">Début de live</string>
     <string name="tv_adblock_exp_temp_swap">Swap temporaire</string>
-    <string name="tv_home_followed_show_all">Afficher toutes les chaînes suivies en direct</string>
-    <string name="tv_home_followed_show_all_summary">Charge progressivement tous les lives suivis dans la ligne sans bouton « Tout voir »</string>
+    <string name="tv_home_followed_show_all">Charger plus de lives dans toutes les lignes</string>
+    <string name="tv_home_followed_show_all_summary">Charge progressivement la suite des lives au défilement dans chaque ligne (Suivis, Populaire, langues et catégories) sans bouton « Tout voir »</string>
     <string name="tv_home_row_offline_channels">Chaînes suivies hors live</string>
     <string name="tv_hide_menu_stats">Masquer Statistiques dans le menu latéral</string>
     <string name="tv_hide_menu_stats_summary">Retire l\'entrée Statistiques de la barre de navigation</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">Charger les messages récents depuis Twitch (connecté)</string>
     <string name="tv_code_login_required_banner">Connectez-vous aussi par code TV (twitch.tv/activate) pour activer les points de chaîne et drops automatiques, récompenses, sondages et prédictions.</string>
     <string name="tv_code_login_required_toast">Cette action nécessite une connexion par code TV (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">Chat en pause · ▲▼ Sélectionner · OK Répondre · Retour Quitter</string>
+    <string name="tv_chat_reply_login_required">Connectez-vous à Twitch pour répondre dans le chat</string>
 </resources>

@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">Режим Swap</string>
     <string name="tv_adblock_exp_new_stream_title">Начало стрима</string>
     <string name="tv_adblock_exp_temp_swap">Временный Swap</string>
-    <string name="tv_home_followed_show_all">Показывать все отслеживаемые каналы в эфире</string>
-    <string name="tv_home_followed_show_all_summary">Постепенно подгружает все отслеживаемые стримы в строке без карточки «Показать все»</string>
+    <string name="tv_home_followed_show_all">Загружать больше стримов во всех рядах</string>
+    <string name="tv_home_followed_show_all_summary">Постепенно подгружает следующие трансляции при прокрутке в каждом ряду (Отслеживаемые, Популярные, языки и категории) без кнопки «Показать все»</string>
     <string name="tv_home_row_offline_channels">Отслеживаемые каналы не в сети</string>
     <string name="tv_hide_menu_stats">Скрыть «Статистику» в боковом меню</string>
     <string name="tv_hide_menu_stats_summary">Убирает пункт «Статистика» из боковой панели навигации</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">Загружать недавние сообщения из Twitch при входе в аккаунт</string>
     <string name="tv_code_login_required_banner">Войдите также по ТВ-коду (twitch.tv/activate), чтобы включить автоматический сбор баллов канала и Drops, награды, опросы и ставки.</string>
     <string name="tv_code_login_required_toast">Для этого действия требуется вход по ТВ-коду (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">Чат на паузе · ▲▼ Выбор · OK Ответить · Назад Выход</string>
+    <string name="tv_chat_reply_login_required">Войдите в Twitch, чтобы отвечать в чате</string>
 </resources>

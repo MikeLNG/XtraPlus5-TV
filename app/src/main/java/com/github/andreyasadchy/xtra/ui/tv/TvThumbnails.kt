@@ -25,6 +25,9 @@ object TvThumbnails {
     /** Thumbnail URL cache bucket (3 minutes) so returning to lists hits Coil cache cleanly. */
     private const val STAMP_BUCKET_MS = 3 * 60_000L
 
+    /** Maximum cached channel/check entries kept in memory across long sessions. */
+    private const val MAX_CACHE_ENTRIES = 600
+
     private class Channel(val image: String?, val createdAt: Long?)
     private class Check(val placeholder: Boolean, val at: Long)
 
@@ -36,6 +39,13 @@ object TvThumbnails {
         val login = stream.channelLogin?.lowercase() ?: return
         val createdAt = stream.createdAt?.let { Instant.parseOrNull(it) }?.toEpochMilliseconds()?.takeIf { it > 0 }
         synchronized(channels) {
+            if (channels.size >= MAX_CACHE_ENTRIES && !channels.containsKey(login)) {
+                val now = System.currentTimeMillis()
+                channels.entries.removeAll { (_, ch) -> ch.createdAt != null && now - ch.createdAt > CHECK_MS }
+                if (channels.size >= MAX_CACHE_ENTRIES) {
+                    channels.clear()
+                }
+            }
             val previous = channels[login]
             channels[login] = Channel(stream.channelImage?.takeIf { it.isNotBlank() } ?: previous?.image, createdAt ?: previous?.createdAt)
         }
@@ -66,7 +76,7 @@ object TvThumbnails {
         val derived = base.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
-            .callTimeout(2, TimeUnit.SECONDS)
+            .callTimeout(600, TimeUnit.MILLISECONDS)
             .build()
         noRedirectClientPair = base to derived
         return derived
@@ -93,7 +103,16 @@ object TvThumbnails {
                 false
             }
         }
-        synchronized(checks) { checks[key] = Check(placeholder, System.currentTimeMillis()) }
+        synchronized(checks) {
+            val now = System.currentTimeMillis()
+            if (checks.size >= MAX_CACHE_ENTRIES) {
+                checks.entries.removeAll { (_, c) -> now - c.at >= PLACEHOLDER_KEEP_MS }
+                if (checks.size >= MAX_CACHE_ENTRIES) {
+                    checks.clear()
+                }
+            }
+            checks[key] = Check(placeholder, now)
+        }
         return placeholder
     }
 

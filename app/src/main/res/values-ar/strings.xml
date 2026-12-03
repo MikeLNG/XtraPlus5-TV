@@ -1168,8 +1168,8 @@
     <string name="tv_adblock_exp_fallback_swap">وضع Swap</string>
     <string name="tv_adblock_exp_new_stream_title">بداية البث</string>
     <string name="tv_adblock_exp_temp_swap">Swap مؤقت</string>
-    <string name="tv_home_followed_show_all">عرض جميع القنوات المتابَعة المباشرة</string>
-    <string name="tv_home_followed_show_all_summary">تحميل جميع البثوث المباشرة المتابَعة تدريجياً في الصف بدون بطاقة عرض الكل</string>
+    <string name="tv_home_followed_show_all">تحميل المزيد من البثوث في جميع الصفوف</string>
+    <string name="tv_home_followed_show_all_summary">تحميل المزيد من البثوث المباشرة تدريجيًا عند التمرير في كل صف (المتابَعة، الشائعة، اللغات والفئات) بدون بطاقة عرض الكل</string>
     <string name="tv_home_row_offline_channels">القنوات المتابَعة غير المتصلة</string>
     <string name="tv_hide_menu_stats">إخفاء الإحصائيات من القائمة الجانبية</string>
     <string name="tv_hide_menu_stats_summary">يزيل عنصر الإحصائيات من شريط التنقل</string>
@@ -1569,4 +1569,6 @@
     <string name="use_gql_recent_messages">تحميل الرسائل الأخيرة من Twitch عند تسجيل الدخول</string>
     <string name="tv_code_login_required_banner">سجّل الدخول أيضاً برمز التلفاز (twitch.tv/activate) لتفعيل الجمع التلقائي لنقاط القناة وDrops والمكافآت والاستطلاعات والتوقعات.</string>
     <string name="tv_code_login_required_toast">يتطلب هذا الإجراء تسجيل الدخول برمز التلفاز (twitch.tv/activate).</string>
+    <string name="tv_chat_scroll_hint_reply">الدردشة متوقفة · ▲▼ اختيار · OK رد · رجوع خروج</string>
+    <string name="tv_chat_reply_login_required">سجّل الدخول إلى Twitch للرد في الدردشة</string>
 </resources>
