@@ -155,24 +155,107 @@ object TvPreviewSource {
         }
     }
 
+    private enum class ProbeResult {
+        AD_FREE,
+        HAS_ADS,
+        UNREACHABLE,
+    }
+
+    private suspend fun probePlaylist(client: okhttp3.OkHttpClient, multivariantUrl: String): ProbeResult = withContext(Dispatchers.IO) {
+        try {
+            val multivariant = client.newCall(Request.Builder().url(multivariantUrl).build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext ProbeResult.UNREACHABLE
+                resp.body.string()
+            }
+            val mediaUrl = multivariant.lineSequence().lastOrNull { it.startsWith("http") }
+                ?: return@withContext ProbeResult.UNREACHABLE
+            val media = client.newCall(Request.Builder().url(mediaUrl).build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext ProbeResult.UNREACHABLE
+                resp.body.string()
+            }
+            val hasAd = media.contains("stitched-ad", true) ||
+                media.contains("X-TV-TWITCH-AD", true) ||
+                media.contains("twitch-stitched-ad", true) ||
+                media.contains("COMMERCIAL-BREAK", true) ||
+                media.contains("/stitched/", true)
+            if (hasAd) ProbeResult.HAS_ADS else ProbeResult.AD_FREE
+        } catch (_: Exception) {
+            ProbeResult.UNREACHABLE
+        }
+    }
+
     suspend fun getPlaylistUrl(context: Context, channelLogin: String): String? {
         val app = context.applicationContext as XtraApp
         val xtraModule = app.xtraModule
         val prefs = context.prefs()
-        if (TvExperimentalAdblock.isAnyProxyEnabled(context)) {
-            runCatching {
-                com.github.andreyasadchy.xtra.ui.player.ExoPlayerService.loadStreamPlaylistUrl(app, xtraModule, channelLogin)
-            }.getOrNull()?.let { return it }
-        }
+        val client = xtraModule.okHttpClient.value
+        val useCustomProxy = prefs.getBoolean(C.PLAYER_USE_CUSTOM_PROXY, false)
+        val customProxyAdsOnly = useCustomProxy && prefs.getString(C.PLAYER_CUSTOM_PROXY_MODE, "0") == "1"
+        val useStreamProxy = prefs.getBoolean(C.PLAYER_USE_STREAM_PROXY, false)
         val adblock = TvExperimentalAdblock.isSwapAdblockEnabled(context)
-        if (!adblock) {
+
+        var fallback: String? = null
+
+        if (useCustomProxy) {
+            val customProxies = runCatching {
+                xtraModule.playerRepository.getCustomProxies()
+                    .filter { it.enabled && !it.url.isNullOrBlank() }
+                    .sortedBy { it.position }
+            }.getOrDefault(emptyList())
+            for (proxy in customProxies) {
+                val url = com.github.andreyasadchy.xtra.ui.player.ExoPlayerService.buildCustomProxyUrl(context, proxy, channelLogin)
+                    ?: continue
+                val host = runCatching {
+                    val raw = proxy.url ?: ""
+                    (android.net.Uri.parse(raw).takeIf { it.host != null } ?: android.net.Uri.parse("https://$raw")).host?.removePrefix("www.")
+                }.getOrNull()
+                if (host != null && TvProxyStatus.isFailed(host)) continue
+                when (probePlaylist(client, url)) {
+                    ProbeResult.AD_FREE -> return url
+                    ProbeResult.HAS_ADS -> {
+                        if (fallback == null) fallback = url
+                        if (!customProxyAdsOnly && !adblock) return url
+                    }
+                    ProbeResult.UNREACHABLE -> {
+                        if (host != null) TvProxyStatus.markFailed(host)
+                    }
+                }
+            }
+        }
+
+        if (useStreamProxy) {
+            val streamProxies = runCatching {
+                xtraModule.playerRepository.getStreamProxies()
+                    .filter {
+                        it.enabled && !it.host.isNullOrBlank() && it.port != null &&
+                            (it.proxyPlaybackAccessToken || it.proxyMultivariantPlaylist || it.proxyMediaPlaylist)
+                    }
+                    .sortedBy { it.position }
+            }.getOrDefault(emptyList())
+            for (proxy in streamProxies) {
+                val url = runCatching {
+                    com.github.andreyasadchy.xtra.ui.player.ExoPlayerService.loadStreamPlaylistUrl(
+                        context = app,
+                        xtraModule = xtraModule,
+                        channelLogin = channelLogin,
+                        streamProxy = proxy,
+                        allowSwapPlus = false,
+                    )
+                }.getOrNull() ?: continue
+                if (!adblock) return url
+                if (fallback == null) fallback = url
+                if (!hasAds(client, url)) return url
+            }
+        }
+
+        if (!adblock && !customProxyAdsOnly) {
+            if (fallback != null) return fallback
             val platform = prefs.getString(C.TOKEN_PLATFORM, "web") ?: "web"
             val playerType = prefs.getString(C.TOKEN_PLAYER_TYPE, "site") ?: "site"
             val includeToken = prefs.getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)
             return fetchStreamCandidateUrl(context, channelLogin, platform, playerType, "h264", includeToken)
         }
         val types = resolveSwapTypes(context, includeSiteTail = true)
-        var fallback: String? = null
         // Fetch Video Swap candidates anonymously so Twitch does not stitch account-targeted ads onto every backup
         for ((platform, playerType) in types) {
             val url = fetchStreamCandidateUrl(
@@ -186,7 +269,7 @@ object TvPreviewSource {
             if (fallback == null) {
                 fallback = url
             }
-            if (!hasAds(xtraModule.okHttpClient.value, url)) {
+            if (!hasAds(client, url)) {
                 return url
             }
         }
@@ -204,7 +287,7 @@ object TvPreviewSource {
                 if (fallback == null) {
                     fallback = url
                 }
-                if (!hasAds(xtraModule.okHttpClient.value, url)) {
+                if (!hasAds(client, url)) {
                     return url
                 }
             }
@@ -278,7 +361,8 @@ object TvPreviewSource {
             media.contains("stitched-ad", true) ||
                 media.contains("X-TV-TWITCH-AD", true) ||
                 media.contains("twitch-stitched-ad", true) ||
-                media.contains("COMMERCIAL-BREAK", true)
+                media.contains("COMMERCIAL-BREAK", true) ||
+                media.contains("/stitched/", true)
         } catch (e: Exception) {
             false
         }
