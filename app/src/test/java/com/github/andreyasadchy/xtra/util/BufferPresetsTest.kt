@@ -86,4 +86,28 @@ class BufferPresetsTest {
         assertNull(BufferPresets.valuesForPreset(BufferPresets.PRESET_CUSTOM))
         assertEquals(7, BufferPresets.MANUAL_KEYS.size)
     }
+
+    @Test
+    fun effectiveLiveTargetOffsetAddsSwapPlusCushionOnlyOnDefaultPreset() {
+        assertEquals(
+            3_000L,
+            BufferPresets.effectiveLiveTargetOffsetMs(2_000L, BufferPresets.PRESET_DEFAULT, swapPlusActive = true),
+        )
+        assertEquals(
+            2_000L,
+            BufferPresets.effectiveLiveTargetOffsetMs(2_000L, BufferPresets.PRESET_DEFAULT, swapPlusActive = false),
+        )
+        assertEquals(
+            4_000L,
+            BufferPresets.effectiveLiveTargetOffsetMs(4_000L, BufferPresets.PRESET_STABILITY, swapPlusActive = true),
+        )
+        assertEquals(
+            2_000L,
+            BufferPresets.effectiveLiveTargetOffsetMs(2_000L, BufferPresets.PRESET_CUSTOM, swapPlusActive = true),
+        )
+        assertEquals(
+            1_500L,
+            BufferPresets.effectiveLiveTargetOffsetMs(1_500L, BufferPresets.PRESET_CUSTOM, swapPlusActive = true),
+        )
+    }
 }

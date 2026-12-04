@@ -133,6 +133,27 @@ object BufferPresets {
         applyPreset(prefs, PRESET_DEFAULT)
     }
 
+    const val SWAP_PLUS_DEFAULT_TARGET_OFFSET_MS = 3_000L
+
+    /**
+     * Returns the live target offset (ms) to pass to Media3. When Swap+ is active on the Default preset,
+     * raises the live target offset from 2000 ms to 3000 ms (+1 s) so the buffer absorbs small publication
+     * skews (~2-3 s) between Twitch's primary embed stream and the shadow stream on midroll entry.
+     * Stability (4000 ms) and Custom user values are left untouched.
+     */
+    fun effectiveLiveTargetOffsetMs(
+        rawTargetOffsetMs: Long,
+        preset: String,
+        swapPlusActive: Boolean,
+    ): Long {
+        val clamped = rawTargetOffsetMs.coerceAtLeast(0L)
+        return if (swapPlusActive && normalizePreset(preset) == PRESET_DEFAULT) {
+            clamped.coerceAtLeast(SWAP_PLUS_DEFAULT_TARGET_OFFSET_MS)
+        } else {
+            clamped
+        }
+    }
+
     fun defaultValueForKey(key: String): String = when (key) {
         C.PLAYER_BUFFER_MIN -> DEFAULT_VALUES.minMs
         C.PLAYER_BUFFER_MAX -> DEFAULT_VALUES.maxMs

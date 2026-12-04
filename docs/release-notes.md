@@ -12,6 +12,8 @@
 - **Warning Banner & Reset Button**:
   - Added an **Advanced settings** warning banner clearly noting that only **Default** and **Stability** are recommended, while **Custom** mode is used at your own risk and is not supported.
   - Added a **Reset to default values** button at the bottom of *Buffer settings* (Mobile & TV) to restore the recommended **Default** values in one click.
+- **Swap+ Midroll Buffer Cushion**:
+  - When **Adblock (Swap+)** is enabled on the **Default** preset, the live target offset automatically uses **`3 000 ms`** (+1 s, keeping chat synced automatically and fast 600 ms startup unchanged) to absorb small publication delays between Twitch's primary and shadow streams on midroll entry. **Stability** (`4 000 ms`) and **Custom** values are preserved untouched.
 - **Translations**:
   - Translated all new buffer settings strings across all 15 supported languages (100% parity).
 
