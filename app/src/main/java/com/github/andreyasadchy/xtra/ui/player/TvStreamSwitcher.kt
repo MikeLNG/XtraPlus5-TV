@@ -1351,8 +1351,18 @@ object TvStreamSwitcher {
                     com.github.andreyasadchy.xtra.ui.view.TvMarquee.update(title, hasFocus)
                     com.github.andreyasadchy.xtra.ui.view.TvMarquee.update(gameName, hasFocus)
                     if (hasFocus) {
-                        onFocused?.invoke(holder.bindingAdapterPosition)
+                        val pos = holder.bindingAdapterPosition
+                        onFocused?.invoke(pos)
                         preview?.schedule(view, stream.channelLogin)
+                        if (pos != RecyclerView.NO_POSITION && streams.size > 1) {
+                            val neighbors = buildList {
+                                if (pos + 1 < streams.size) streams[pos + 1].channelLogin?.let { add(it) }
+                                if (pos - 1 >= 0) streams[pos - 1].channelLogin?.let { add(it) }
+                            }
+                            if (neighbors.isNotEmpty()) {
+                                TvPreviewSource.prefetch(view.context, neighbors)
+                            }
+                        }
                     } else if (preview?.isPreviewing(view) == true) {
                         preview.stop()
                     }

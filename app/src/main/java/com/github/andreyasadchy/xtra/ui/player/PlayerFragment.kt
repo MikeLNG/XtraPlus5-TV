@@ -3400,7 +3400,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     if (tvScrubPosition >= 0) {
                         seekPreview?.onScrubGestureIdle()
                         root.removeCallbacks(tvScrubCommitRunnable)
-                        root.postDelayed(tvScrubCommitRunnable, 700L)
+                        root.postDelayed(tvScrubCommitRunnable, 350L)
                     }
                 }
             }
@@ -3424,6 +3424,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         tvScrubOriginPosition = -1L
         tvScrubDuration = 0L
         controls.progressBar.isPressed = false
+        seekPreview?.pauseVideoLoading()
         seekPreview?.hideLater(900L)
         if (duration <= 0L) return
         val dvrStream = getTvDvrStream()

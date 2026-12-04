@@ -663,6 +663,19 @@ class GridRecyclerView : RecyclerView {
                     // the card of the preview grows, the others move
                     featureLayoutManager?.takeIf { usesFeatureLayout }?.feature(card?.let { getChildAdapterPosition(it) } ?: NO_POSITION)
                 }).also { preview = it }).schedule(child, channelLogin)
+                if (position != NO_POSITION && streamsAdapter.itemCount > 1) {
+                    val neighbors = buildList {
+                        if (position + 1 < streamsAdapter.itemCount) {
+                            streamsAdapter.peek(position + 1)?.channelLogin?.let { add(it) }
+                        }
+                        if (position - 1 >= 0) {
+                            streamsAdapter.peek(position - 1)?.channelLogin?.let { add(it) }
+                        }
+                    }
+                    if (neighbors.isNotEmpty()) {
+                        com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.prefetch(context, neighbors)
+                    }
+                }
             }
         }
     }

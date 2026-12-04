@@ -1073,7 +1073,32 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             if (!muted) {
                 com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.notifyPreviewSound(context, true)
             }
+            val neighbors = findHomePreviewNeighbors(login)
+            if (neighbors.isNotEmpty()) {
+                com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.prefetch(context, neighbors)
+            }
         }
+    }
+
+    private fun findHomePreviewNeighbors(login: String): List<String> {
+        val allRows = buildList<List<Stream>> {
+            viewModel.favorites.value?.let { add(it) }
+            viewModel.followed.value?.let { add(it) }
+            viewModel.recommended.value?.let { add(it) }
+            viewModel.popular.value?.let { add(it) }
+            viewModel.languageRows.value.values.forEach { add(it) }
+            viewModel.categoryRows.value.values.forEach { add(it) }
+        }
+        for (row in allRows) {
+            val idx = row.indexOfFirst { it.channelLogin.equals(login, ignoreCase = true) }
+            if (idx >= 0) {
+                return buildList {
+                    if (idx + 1 < row.size) row[idx + 1].channelLogin?.let { add(it) }
+                    if (idx - 1 >= 0) row[idx - 1].channelLogin?.let { add(it) }
+                }
+            }
+        }
+        return emptyList()
     }
 
     /** Stream whose preview is loading or playing. */
