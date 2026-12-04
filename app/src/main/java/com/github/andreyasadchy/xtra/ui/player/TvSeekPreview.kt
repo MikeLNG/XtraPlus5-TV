@@ -560,21 +560,6 @@ class TvSeekPreview(
         container.postDelayed(videoPumpRunnable, 240L)
     }
 
-    /**
-     * Stops background HLS downloads immediately when the main player commits a seek, while keeping
-     * the last rendered thumbnail frame visible on the TextureView during the fade-out delay.
-     */
-    fun pauseVideoLoading() {
-        container.removeCallbacks(videoPumpRunnable)
-        pendingVideoSeekPos = -1L
-        videoSeekInFlight = false
-        videoPlayer?.let { p ->
-            if (p.playbackState != Player.STATE_IDLE) {
-                p.stop()
-            }
-        }
-    }
-
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun showVideo(position: Long) {
         val url = videoBase ?: return

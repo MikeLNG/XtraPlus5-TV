@@ -3424,7 +3424,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         tvScrubOriginPosition = -1L
         tvScrubDuration = 0L
         controls.progressBar.isPressed = false
-        seekPreview?.pauseVideoLoading()
         seekPreview?.hideLater(900L)
         if (duration <= 0L) return
         val dvrStream = getTvDvrStream()
