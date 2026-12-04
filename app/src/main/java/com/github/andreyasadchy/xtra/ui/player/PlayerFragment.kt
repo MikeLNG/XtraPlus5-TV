@@ -3400,7 +3400,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     if (tvScrubPosition >= 0) {
                         seekPreview?.onScrubGestureIdle()
                         root.removeCallbacks(tvScrubCommitRunnable)
-                        root.postDelayed(tvScrubCommitRunnable, 700L)
+                        root.postDelayed(tvScrubCommitRunnable, 350L)
                     }
                 }
             }

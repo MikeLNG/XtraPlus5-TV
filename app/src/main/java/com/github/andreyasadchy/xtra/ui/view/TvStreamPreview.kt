@@ -134,7 +134,7 @@ class TvStreamPreview(
                         stop()
                         return
                     }
-                    textureView.animate().alpha(1f).setDuration(300).start()
+                    textureView.animate().alpha(1f).setDuration(150).start()
                     onCard?.invoke(card)
                     onPlaying?.invoke(true)
                     if (!inPlayer) {

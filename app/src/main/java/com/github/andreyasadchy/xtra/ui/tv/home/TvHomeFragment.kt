@@ -432,18 +432,21 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                                             entry.id,
                                             TvHomeRow(
                                                 title = getString(R.string.tv_home_row_recommended),
-                                                items = list,
+                                                items = if (showAllFollowed) list else list.take(30),
                                                 seeAllId = 0,
                                                 icon = R.drawable.tv_ic_streamers,
-                                                onSeeAll = {
-                                                    stopPreview()
-                                                    findNavController().navigate(
-                                                        com.github.andreyasadchy.xtra.ui.top.TopStreamsFragmentDirections.actionGlobalTopFragment(
-                                                            sort = com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.SORT_SUGGESTED,
-                                                            title = getString(R.string.tv_home_row_recommended),
+                                                onSeeAll = if (showAllFollowed) null else {
+                                                    {
+                                                        stopPreview()
+                                                        findNavController().navigate(
+                                                            com.github.andreyasadchy.xtra.ui.top.TopStreamsFragmentDirections.actionGlobalTopFragment(
+                                                                sort = com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.SORT_SUGGESTED,
+                                                                title = getString(R.string.tv_home_row_recommended),
+                                                            )
                                                         )
-                                                    )
+                                                    }
                                                 },
+                                                onLoadMore = if (showAllFollowed) viewModel::loadMoreRecommended else null,
                                             ),
                                         )
                                     )

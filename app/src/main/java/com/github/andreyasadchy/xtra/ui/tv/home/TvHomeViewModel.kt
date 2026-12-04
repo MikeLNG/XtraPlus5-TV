@@ -93,6 +93,18 @@ class TvHomeViewModel(
         @Volatile var emptyAppendPages: Int = 0,
     )
 
+    private class RecommendedRowPager(
+        val followedStreams: List<Stream>,
+        val gqlHeaders: Map<String, String>,
+        val enableIntegrity: Boolean,
+        val networkLibrary: String?,
+        val usedSeeds: MutableSet<String> = LinkedHashSet(),
+        @Volatile var hasMore: Boolean = true,
+        @Volatile var loading: Boolean = false,
+        @Volatile var emptyBatches: Int = 0,
+        @Volatile var pagesLoaded: Int = 1,
+    )
+
     private var followedSource: PagingSource<Int, Stream>? = null
     private var followedNextKey: Int? = null
     private var loadingMoreFollowed = false
@@ -100,6 +112,7 @@ class TvHomeViewModel(
     private var offlineNextKey: Int? = null
     private var loadingMoreOffline = false
     @Volatile private var popularPager: StreamRowPager? = null
+    @Volatile private var recommendedPager: RecommendedRowPager? = null
     private val languagePagers = java.util.concurrent.ConcurrentHashMap<String, StreamRowPager>()
     private val categoryPagers = java.util.concurrent.ConcurrentHashMap<String, StreamRowPager>()
 
@@ -382,14 +395,32 @@ class TvHomeViewModel(
         if (TvHomeRows.ROW_RECOMMENDED in activeSet) {
             jobs += viewModelScope.launch {
                 followedJob?.join()
-                recommended.value = loadRecommendedStreams(
-                    followedStreams = followed.value.orEmpty(),
+                val followedList = followed.value.orEmpty()
+                val batch = com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.loadBatch(
+                    context = applicationContext,
+                    graphQLRepository = graphQLRepository,
+                    localChannelFollowsRepository = localChannelFollowsRepository,
+                    followedStreams = followedList,
                     gqlHeaders = gqlHeaders,
                     enableIntegrity = enableIntegrity,
                     networkLibrary = networkLibrary,
+                    maxSeeds = 6,
+                    maxEnrich = 45,
                 )
+                val pager = RecommendedRowPager(
+                    followedStreams = followedList,
+                    gqlHeaders = gqlHeaders,
+                    enableIntegrity = enableIntegrity,
+                    networkLibrary = networkLibrary,
+                ).apply {
+                    usedSeeds.addAll(batch.consumedSeeds)
+                    hasMore = batch.consumedSeeds.isNotEmpty()
+                }
+                recommendedPager = pager
+                recommended.value = batch.streams
             }
         } else {
+            recommendedPager = null
             recommended.value = emptyList()
         }
 
@@ -581,25 +612,6 @@ class TvHomeViewModel(
             }
         }
         return seeds.filterNot { com.github.andreyasadchy.xtra.ui.tv.TvBlacklist.isChannelBlocked(null, it) }.take(maxSeeds)
-    }
-
-    private suspend fun loadRecommendedStreams(
-        followedStreams: List<Stream>,
-        gqlHeaders: Map<String, String>,
-        enableIntegrity: Boolean,
-        networkLibrary: String?,
-    ): List<Stream> {
-        return com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.load(
-            context = applicationContext,
-            graphQLRepository = graphQLRepository,
-            localChannelFollowsRepository = localChannelFollowsRepository,
-            followedStreams = followedStreams,
-            gqlHeaders = gqlHeaders,
-            enableIntegrity = enableIntegrity,
-            networkLibrary = networkLibrary,
-            maxSeeds = 6,
-            maxEnrich = 45,
-        )
     }
 
     private suspend fun loadFollowedTopClips(
@@ -927,6 +939,60 @@ class TvHomeViewModel(
         }
     }
 
+    fun loadMoreRecommended() {
+        if (!applicationContext.prefs().getBoolean(C.TV_HOME_FOLLOWED_SHOW_ALL, false)) return
+        val pager = recommendedPager ?: return
+        val existing = recommended.value.orEmpty()
+        if (!pager.hasMore || pager.loading || existing.size >= MAX_RECOMMENDED_STREAMS || pager.pagesLoaded >= MAX_RECOMMENDED_PAGES) {
+            return
+        }
+        pager.loading = true
+        val usedSnapshot = HashSet(pager.usedSeeds)
+        val existingLogins = existing.mapNotNull { it.channelLogin?.lowercase() }
+        viewModelScope.launch {
+            try {
+                val batch = com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.loadBatch(
+                    context = applicationContext,
+                    graphQLRepository = graphQLRepository,
+                    localChannelFollowsRepository = localChannelFollowsRepository,
+                    followedStreams = pager.followedStreams,
+                    gqlHeaders = pager.gqlHeaders,
+                    enableIntegrity = pager.enableIntegrity,
+                    networkLibrary = pager.networkLibrary,
+                    maxSeeds = 6,
+                    maxEnrich = 36,
+                    usedSeeds = usedSnapshot,
+                    excludeLogins = existingLogins.toSet(),
+                    fallbackSeedLogins = existingLogins,
+                )
+                if (recommendedPager !== pager) return@launch
+                if (batch.consumedSeeds.isEmpty()) {
+                    pager.hasMore = false
+                    return@launch
+                }
+                pager.usedSeeds.addAll(batch.consumedSeeds)
+                pager.pagesLoaded++
+                val current = recommended.value.orEmpty()
+                val merged = mergeUniqueStreams(current, batch.streams, MAX_RECOMMENDED_STREAMS)
+                if (merged.size <= current.size) {
+                    pager.emptyBatches++
+                    if (pager.emptyBatches >= 2) {
+                        pager.hasMore = false
+                    }
+                } else {
+                    pager.emptyBatches = 0
+                    recommended.value = merged
+                    if (merged.size >= MAX_RECOMMENDED_STREAMS || pager.pagesLoaded >= MAX_RECOMMENDED_PAGES) {
+                        pager.hasMore = false
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                pager.loading = false
+            }
+        }
+    }
+
     fun loadMoreLanguage(language: String) {
         if (!applicationContext.prefs().getBoolean(C.TV_HOME_FOLLOWED_SHOW_ALL, false)) return
         val pager = languagePagers[language] ?: return
@@ -1082,6 +1148,8 @@ class TvHomeViewModel(
 
     companion object {
         internal const val MAX_ROW_STREAMS = 300
+        internal const val MAX_RECOMMENDED_STREAMS = 150
+        internal const val MAX_RECOMMENDED_PAGES = 8
 
         internal fun streamUniqueKey(stream: Stream): String? =
             (stream.channelId ?: stream.channelLogin)?.lowercase()?.takeIf { it.isNotBlank() }

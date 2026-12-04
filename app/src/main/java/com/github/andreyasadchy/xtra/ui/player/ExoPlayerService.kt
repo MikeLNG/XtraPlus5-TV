@@ -2290,6 +2290,7 @@ class ExoPlayerService : BasePlaybackService() {
         return HlsMediaSource.Factory(
             com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.FallbackDataSourceFactory(vodBaseDsFactory, audioSession)
         ).apply {
+            setAllowChunklessPreparation(true)
             setPlaylistParserFactory(
                 com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.PlaylistParserFactory(
                     CustomHlsPlaylistParserFactory(preserveUnmutedSegments = true),
@@ -4517,6 +4518,7 @@ class ExoPlayerService : BasePlaybackService() {
     fun seekBack() {
         lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
         val p = player
+        applySeekParametersForCurrentMode(p)
         if (type == STREAM && experimentalVodActive) {
             experimentalVodUserRewound = true
             if (p != null) {
@@ -4529,6 +4531,7 @@ class ExoPlayerService : BasePlaybackService() {
             markPendingSeek((p.currentPosition - p.seekBackIncrement).coerceAtLeast(0L))
         }
         if (secondaryPlayer != null) {
+            applySeekParametersForCurrentMode(secondaryPlayer)
             secondaryPlayer?.seekBack()
         }
         p?.seekBack()
@@ -4536,6 +4539,7 @@ class ExoPlayerService : BasePlaybackService() {
 
     fun seekForward() {
         lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
+        applySeekParametersForCurrentMode(player)
         if (type == STREAM && experimentalVodActive) {
             val p = player ?: return
             val edge = getExperimentalLiveEdgeMs()
@@ -4552,6 +4556,7 @@ class ExoPlayerService : BasePlaybackService() {
             markPendingSeek(if (dur != null) rawTarget.coerceAtMost(dur) else rawTarget)
         }
         if (secondaryPlayer != null) {
+            applySeekParametersForCurrentMode(secondaryPlayer)
             secondaryPlayer?.seekForward()
         }
         p?.seekForward()
@@ -4561,8 +4566,19 @@ class ExoPlayerService : BasePlaybackService() {
         }
     }
 
+    private fun applySeekParametersForCurrentMode(target: ExoPlayer?) {
+        val p = target ?: return
+        val params = if (type == VIDEO || experimentalVodActive) {
+            VOD_SEEK_PARAMETERS
+        } else {
+            androidx.media3.exoplayer.SeekParameters.DEFAULT
+        }
+        p.setSeekParameters(params)
+    }
+
     fun seekTo(position: Long) {
         lastUserSeekAt = android.os.SystemClock.elapsedRealtime()
+        applySeekParametersForCurrentMode(player)
         if (type == STREAM && experimentalVodActive) {
             val edge = getExperimentalLiveEdgeMs()
             val clamped = position.coerceIn(0L, edge)
@@ -4578,6 +4594,7 @@ class ExoPlayerService : BasePlaybackService() {
             videoStartPosition = position
         }
         if (secondaryPlayer != null) {
+            applySeekParametersForCurrentMode(secondaryPlayer)
             secondaryPlayer?.seekTo(position)
         }
         player?.seekTo(position)
@@ -6183,6 +6200,8 @@ class ExoPlayerService : BasePlaybackService() {
         private const val LIVE_HLS_BUFFERED_TAIL_MS = 1_500L
         private const val LIVE_HLS_MAX_TIP_MARGIN_MS = 2_000L
         private const val LIVE_HLS_SWAP_PLUS_SAFETY_MS = 4_000L
+        /** Snap VOD/DVR seeks to the nearest 2s Twitch keyframe (bounded to +/-4s) to skip wasted frame decoding. */
+        private val VOD_SEEK_PARAMETERS = androidx.media3.exoplayer.SeekParameters(4_000_000L, 4_000_000L)
 
         /**
          * Returns a strictly-forward seek target inside an ongoing VOD Adblock playlist
