@@ -1571,4 +1571,14 @@
     <string name="tv_code_login_required_toast">Esta ação requer login por código de TV (twitch.tv/activate).</string>
     <string name="tv_chat_scroll_hint_reply">Chat pausado · ▲▼ Selecionar · OK Responder · Voltar Sair</string>
     <string name="tv_chat_reply_login_required">Entre na Twitch para responder no chat</string>
+    <string name="tv_buffer_warning_title">Configurações avançadas</string>
+    <string name="tv_buffer_warning_summary">Apenas os perfis Padrão e Estabilidade são recomendados. O modo Personalizado é por sua conta e risco (pode causar travamentos ou cortes) e não tem suporte.</string>
+    <string name="tv_buffer_preset">Perfil de buffer</string>
+    <string name="tv_buffer_preset_default">Padrão (Recomendado)</string>
+    <string name="tv_buffer_preset_stability">Estabilidade (Rede instável)</string>
+    <string name="tv_buffer_preset_custom">Personalizado (Avançado)</string>
+    <string name="tv_buffer_locked_hint">Altere o perfil de buffer para Personalizado para editar esses valores manualmente</string>
+    <string name="tv_buffer_reset_default">Redefinir para os padrões</string>
+    <string name="tv_buffer_reset_default_summary">Restaura os valores recomendados do perfil Padrão</string>
+    <string name="tv_buffer_reset_done">Configurações de buffer redefinidas para o padrão</string>
 </resources>

@@ -5960,9 +5960,17 @@ class ExoPlayerService : BasePlaybackService() {
                 }
                 safeMin?.let { setMinPlaybackSpeed(it) }
                 safeMax?.let { setMaxPlaybackSpeed(it) }
-                prefs.getString(C.PLAYER_LIVE_TARGET_OFFSET, "2000")?.trim()?.toLongOrNull()
-                    ?.coerceAtLeast(0L)
-                    ?.let { setTargetOffsetMs(it) }
+                val rawTargetOffset = prefs.getString(C.PLAYER_LIVE_TARGET_OFFSET, "2000")?.trim()?.toLongOrNull()
+                val swapPlusActive = com.github.andreyasadchy.xtra.ui.tv.TvExperimentalAdblock.isSwapPlusEnabled(context)
+                val preset = com.github.andreyasadchy.xtra.util.BufferPresets.resolvePreset(prefs)
+                val effectiveOffset = rawTargetOffset?.let {
+                    com.github.andreyasadchy.xtra.util.BufferPresets.effectiveLiveTargetOffsetMs(it, preset, swapPlusActive)
+                } ?: if (swapPlusActive && preset == com.github.andreyasadchy.xtra.util.BufferPresets.PRESET_DEFAULT) {
+                    com.github.andreyasadchy.xtra.util.BufferPresets.SWAP_PLUS_DEFAULT_TARGET_OFFSET_MS
+                } else {
+                    null
+                }
+                effectiveOffset?.let { setTargetOffsetMs(it) }
             }.build()
 
         /** Builds the playlist URL of a [CustomProxy] for [channelLogin], appending Twitch query params when requested. */

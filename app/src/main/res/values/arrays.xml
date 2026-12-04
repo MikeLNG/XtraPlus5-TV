@@ -612,4 +612,14 @@
         <item>3000</item>
         <item>5000</item>
     </string-array>
+    <string-array name="bufferPresetEntries">
+        <item>@string/tv_buffer_preset_default</item>
+        <item>@string/tv_buffer_preset_stability</item>
+        <item>@string/tv_buffer_preset_custom</item>
+    </string-array>
+    <string-array name="bufferPresetValues" translatable="false">
+        <item>default</item>
+        <item>stability</item>
+        <item>custom</item>
+    </string-array>
 </resources>
