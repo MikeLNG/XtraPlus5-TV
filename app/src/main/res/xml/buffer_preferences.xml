@@ -3,6 +3,7 @@
 
     <Preference
         android:key="player_buffer_warning"
+        android:layout="@layout/preference_warning_banner"
         android:selectable="false"
         android:summary="@string/tv_buffer_warning_summary"
         android:title="@string/tv_buffer_warning_title"

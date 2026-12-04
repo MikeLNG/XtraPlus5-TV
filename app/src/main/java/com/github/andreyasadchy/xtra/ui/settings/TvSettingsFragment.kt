@@ -2462,6 +2462,7 @@ class TvSettingsFragment : Fragment() {
                 when (key) {
                     C.PLAYER_BUFFER_PRESET -> {
                         currentValue = BufferPresets.resolvePreset(prefs)
+                        summary = null
                     }
                     C.UI_LANGUAGE -> {
                         val lang = AppCompatDelegate.getApplicationLocales()
