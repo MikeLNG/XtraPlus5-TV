@@ -120,10 +120,6 @@ class TvStreamPreview(
             player.clearVideoSurface()
             player.setVideoTextureView(textureView)
             val listener = object : Player.Listener {
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    TvPreviewSource.invalidate(login)
-                }
-
                 override fun onRenderedFirstFrame() {
                     player.removeListener(this)
                     if (firstFrameListener === this) {
