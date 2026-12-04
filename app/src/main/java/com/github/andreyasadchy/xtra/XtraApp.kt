@@ -87,7 +87,7 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
             }
             components {
                 // a stream thumbnail Twitch has not made yet (grey picture): the picture of the channel instead
-                add(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.PreviewInterceptor { xtraModule.okHttpClient.value })
+                add(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.PreviewInterceptor())
                 val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
                 when {
                     networkLibrary == C.HTTP_ENGINE && xtraModule.httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -126,17 +126,24 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                                             }
                                         }
                                         val responseMillis = System.currentTimeMillis()
+                                        val isPlaceholder = com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.isPlaceholderRedirectUrl(request.url, response.info.url) &&
+                                            com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.hasFallbackImage(request.url)
+                                        if (isPlaceholder) {
+                                            com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.markPlaceholder(request.url)
+                                        }
                                         return block(
                                             NetworkResponse(
-                                                code = response.info.httpStatusCode,
+                                                code = if (isPlaceholder) 404 else response.info.httpStatusCode,
                                                 requestMillis = requestMillis,
                                                 responseMillis = responseMillis,
                                                 headers = NetworkHeaders.Builder().apply {
-                                                    response.info.headers.asList.forEach {
-                                                        add(it.key, it.value)
+                                                    if (!isPlaceholder) {
+                                                        response.info.headers.asList.forEach {
+                                                            add(it.key, it.value)
+                                                        }
                                                     }
                                                 }.build(),
-                                                body = response.body.inputStream().source().buffer().let(::NetworkResponseBody),
+                                                body = (if (isPlaceholder) ByteArray(0) else response.body).inputStream().source().buffer().let(::NetworkResponseBody),
                                             )
                                         )
                                     }
@@ -181,17 +188,24 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                                             }
                                         }
                                         val responseMillis = System.currentTimeMillis()
+                                        val isPlaceholder = com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.isPlaceholderRedirectUrl(request.url, response.info.url) &&
+                                            com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.hasFallbackImage(request.url)
+                                        if (isPlaceholder) {
+                                            com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.markPlaceholder(request.url)
+                                        }
                                         return block(
                                             NetworkResponse(
-                                                code = response.info.httpStatusCode,
+                                                code = if (isPlaceholder) 404 else response.info.httpStatusCode,
                                                 requestMillis = requestMillis,
                                                 responseMillis = responseMillis,
                                                 headers = NetworkHeaders.Builder().apply {
-                                                    response.info.allHeadersAsList.forEach {
-                                                        add(it.key, it.value)
+                                                    if (!isPlaceholder) {
+                                                        response.info.allHeadersAsList.forEach {
+                                                            add(it.key, it.value)
+                                                        }
                                                     }
                                                 }.build(),
-                                                body = response.body.inputStream().source().buffer().let(::NetworkResponseBody),
+                                                body = (if (isPlaceholder) ByteArray(0) else response.body).inputStream().source().buffer().let(::NetworkResponseBody),
                                             )
                                         )
                                     }
@@ -202,7 +216,7 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                     }
                     else -> {
                         add(OkHttpNetworkFetcherFactory(
-                            callFactory = { xtraModule.okHttpClient.value },
+                            callFactory = { com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.wrapOkHttpClientForImages(xtraModule.okHttpClient.value) },
                             cacheStrategy = { CacheControlCacheStrategy() }
                         ))
                     }
