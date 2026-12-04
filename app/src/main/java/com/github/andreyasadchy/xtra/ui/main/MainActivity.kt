@@ -2511,14 +2511,18 @@ class MainActivity : AppCompatActivity() {
         if (focus) {
             val sideMenu = binding.tvSideMenu
             if (sideMenu != null) {
-                val alreadyOpenWithFocus = !wasCollapsed && sideMenu.hasFocus()
-                tvMenuState.requestFocusSelected()
-                if (!sideMenu.hasFocus()) {
-                    sideMenu.requestFocus()
-                }
-                if (alreadyOpenWithFocus && tvMenuState.focusSelected() && tvMenuState.focusedId == tvMenuState.selected) {
-                    tvMenuState.pendingFocus = false
-                    tvMenuState.suppressFocusCallback = false
+                val alreadyFocusedOnSelected = !wasCollapsed && sideMenu.hasFocus() &&
+                    tvMenuState.focusedId == tvMenuState.selected && tvMenuState.selected != 0
+                if (!alreadyFocusedOnSelected) {
+                    val alreadyOpenWithFocus = !wasCollapsed && sideMenu.hasFocus()
+                    tvMenuState.requestFocusSelected()
+                    if (!sideMenu.hasFocus()) {
+                        sideMenu.requestFocus()
+                    }
+                    if (alreadyOpenWithFocus && tvMenuState.focusSelected() && tvMenuState.focusedId == tvMenuState.selected) {
+                        tvMenuState.pendingFocus = false
+                        tvMenuState.suppressFocusCallback = false
+                    }
                 }
             } else {
                 val selected = binding.navBar.findViewById<View>(binding.navBar.selectedItemId)
@@ -2909,6 +2913,16 @@ class MainActivity : AppCompatActivity() {
         setLeaveMuted(false, main = true)
     }
 
+    private fun ensureTvMenuFocusOnWindowReady() {
+        if (!isTv || !isTvMenuShown || tvMultiStreamShown || isTvPlayerOverContent() || hasOpenDialogFragment()) {
+            return
+        }
+        val sideMenu = binding.tvSideMenu ?: return
+        if (!tvMenuState.hasFocusedEntry() || !sideMenu.hasFocus()) {
+            showTvMenu(true)
+        }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // TV: a panel opened from the HUD of the player closed, the HUD comes back
@@ -2917,6 +2931,12 @@ class MainActivity : AppCompatActivity() {
             binding.root.removeCallbacks(keepFocusInPlayerAction)
             binding.root.post(keepFocusInPlayerAction)
             binding.root.postDelayed(keepFocusInPlayerAction, 80L)
+            ensureTvMenuFocusOnWindowReady()
+            binding.root.post {
+                if (!isFinishing && !isDestroyed && hasWindowFocus()) {
+                    ensureTvMenuFocusOnWindowReady()
+                }
+            }
         }
     }
 
