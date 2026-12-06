@@ -453,6 +453,12 @@
     <string name="already_at_live_edge">Bereits so nah wie möglich am Live-Bild</string>
     <string name="sync_to_live_ad_unavailable">Während einer Werbung nicht verfügbar</string>
     <string name="audio_compressor">Audiokompressor</string>
+    <string name="player_cast">Übertragen</string>
+    <string name="player_cast_summary">Streams und Clips an einen Chromecast oder einen Fernseher mit Google Cast senden. Die Schaltfläche erscheint, wenn ein Gerät im Netzwerk gefunden wird. Werbung wird auf dem Fernseher nicht blockiert.</string>
+    <string name="player_cast_permission">Erlaube den Zugriff auf Geräte im lokalen Netzwerk, um Chromecast zu finden</string>
+    <string name="player_cast_casting_to">Wird übertragen auf %1$s</string>
+    <string name="player_cast_casting">Wird übertragen</string>
+    <string name="player_cast_failed">Das Video konnte nicht an das Gerät gesendet werden</string>
     <string name="subtitles">Untertitel</string>
     <string name="chat_input_toggle">Chateingabe umschalten</string>
     <string name="chat_toggle">Chat umschalten</string>
@@ -1581,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Auf Standardwerte zurücksetzen</string>
     <string name="tv_buffer_reset_default_summary">Stellt die empfohlenen Standardwerte für Puffer und Live-Latenz wieder her</string>
     <string name="tv_buffer_reset_done">Puffereinstellungen auf Standard zurückgesetzt</string>
+    <string name="player_free_zoom">Freier Pinch-Zoom</string>
+    <string name="player_free_zoom_summary">Mit zwei Fingern bis zu 4× zoomen und mit einem Finger verschieben (Doppeltippen zum Zurücksetzen)</string>
+    <string name="about_contributors">Mitwirkende</string>
+    <string name="about_contributors_summary">Community-Mitglieder, die zu XtraPlus beigetragen haben</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast-Unterstützung (Mobil)</string>
+    <string name="contributor_servisco2_desc">Polnische Übersetzung</string>
+    <string name="contributor_kvart714_desc">Konfigurierbare OK-Taste im TV-Player</string>
 </resources>

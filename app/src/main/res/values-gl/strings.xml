@@ -453,6 +453,12 @@
     <string name="already_at_live_edge">Xa estás o máis preto posible do directo</string>
     <string name="sync_to_live_ad_unavailable">Non dispoñible durante un anuncio</string>
     <string name="audio_compressor">Compresor de audio</string>
+    <string name="player_cast">Emitir</string>
+    <string name="player_cast_summary">Envía directos e clips a un Chromecast ou a unha TV con Google Cast. O botón aparece cando se atopa un dispositivo na rede. Os anuncios non se bloquean na TV.</string>
+    <string name="player_cast_permission">Permite o acceso aos dispositivos da rede local para atopar Chromecast</string>
+    <string name="player_cast_casting_to">Emitindo en %1$s</string>
+    <string name="player_cast_casting">Emitindo</string>
+    <string name="player_cast_failed">Non se puido enviar o vídeo ao dispositivo</string>
     <string name="subtitles">Subtítulos</string>
     <string name="chat_input_toggle">Alternar entrada de chat</string>
     <string name="chat_toggle">Alternar chat</string>
@@ -1581,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Restablecer valores predeterminados</string>
     <string name="tv_buffer_reset_default_summary">Restaura os valores recomendados do perfil Predeterminado</string>
     <string name="tv_buffer_reset_done">Axustes de búfer restablecidos aos valores predeterminados</string>
+    <string name="player_free_zoom">Zoom libre con belisco</string>
+    <string name="player_free_zoom_summary">Belisca con dous dedos para ampliar ata 4× e arrastra cun dedo para desprazarte (dobre toque para restablecer)</string>
+    <string name="about_contributors">Colaboradores</string>
+    <string name="about_contributors_summary">Membros da comunidade que contribuíron a XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Soporte de Chromecast / Google Cast (móbil)</string>
+    <string name="contributor_servisco2_desc">Tradución ao polaco</string>
+    <string name="contributor_kvart714_desc">Atallo configurable do botón OK no reprodutor de TV</string>
 </resources>

@@ -453,6 +453,12 @@
     <string name="already_at_live_edge">Już najbliżej na żywo, jak to możliwe</string>
     <string name="sync_to_live_ad_unavailable">Synchronizacja na żywo niedostępna podczas reklamy</string>
     <string name="audio_compressor">Kompresor dźwięku</string>
+    <string name="player_cast">Przesyłaj</string>
+    <string name="player_cast_summary">Wysyłaj streamy i klipy na Chromecasta lub telewizor z Google Cast. Przycisk pojawia się, gdy w sieci zostanie znalezione urządzenie. Reklamy na telewizorze nie są blokowane.</string>
+    <string name="player_cast_permission">Zezwól na dostęp do urządzeń w sieci lokalnej, aby znaleźć Chromecasta</string>
+    <string name="player_cast_casting_to">Przesyłanie na %1$s</string>
+    <string name="player_cast_casting">Przesyłanie</string>
+    <string name="player_cast_failed">Nie udało się wysłać filmu na urządzenie</string>
     <string name="subtitles">Napisy</string>
     <string name="chat_input_toggle">Przełączanie pola czatu</string>
     <string name="chat_toggle">Przełączanie czatu</string>
@@ -1581,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Przywróć wartości domyślne</string>
     <string name="tv_buffer_reset_default_summary">Przywraca zalecane wartości domyślne bufora i opóźnienia transmisji</string>
     <string name="tv_buffer_reset_done">Ustawienia bufora przywrócono do domyślnych</string>
+    <string name="player_free_zoom">Swobodny zoom szczypaniem</string>
+    <string name="player_free_zoom_summary">Szczypnij dwoma palcami, aby powiększyć do 4×, i przesuwaj jednym palcem (podwójne stuknięcie resetuje)</string>
+    <string name="about_contributors">Współtwórcy</string>
+    <string name="about_contributors_summary">Członkowie społeczności, którzy wnieśli wkład w XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Obsługa Chromecast / Google Cast (mobile)</string>
+    <string name="contributor_servisco2_desc">Polskie tłumaczenie</string>
+    <string name="contributor_kvart714_desc">Konfigurowalny skrót przycisku OK w odtwarzaczu TV</string>
 </resources>

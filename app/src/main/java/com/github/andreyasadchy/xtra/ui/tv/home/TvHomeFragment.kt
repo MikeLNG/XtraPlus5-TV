@@ -1104,7 +1104,8 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             context?.let { com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.notifyPreviewSound(it, false) }
         }
         previewLogin.value = null
-        if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended || !isResumed) {
+        val lowRam = context?.let { com.github.andreyasadchy.xtra.ui.view.TvUi.isLowRamDevice(it) } == true
+        if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended || !isResumed || lowRam) {
             previewPlayer.value?.release()
             previewPlayer.value = null
         } else {

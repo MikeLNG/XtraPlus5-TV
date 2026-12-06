@@ -110,6 +110,9 @@ class MultiStreamFragment : Fragment() {
         var offlinePollJob: kotlinx.coroutines.Job? = null
         var isOffline = false
         var resolvedChannelId: String? = null
+        var lastRenderedFrames: Int = -1
+        var freezeStallTicks: Int = 0
+        var lastFreezeRecoveryAt: Long = 0L
         val effectiveChannelId: String?
             get() = stream.channelId?.takeIf { it.isNotBlank() } ?: resolvedChannelId?.takeIf { it.isNotBlank() }
     }
@@ -241,7 +244,14 @@ class MultiStreamFragment : Fragment() {
         stacked2 = prefs.getBoolean(C.TV_MULTISTREAM_2_STACKED, false)
         swapSideChats2 = prefs.getBoolean(C.TV_MULTISTREAM_2_SWAP_CHATS, false)
         val streams = BundleCompat.getParcelableArrayList(requireArguments(), KEY_STREAMS, Stream::class.java).orEmpty().take(MAX)
-        streams.forEach { addTile(it) }
+        // Add all tiles first so updateVideoSizes() caps every tile with the final stream count
+        // before any MediaCodec decoder starts, then stagger playback by 350ms to prevent HAL deadlocks (e.g. Amlogic).
+        streams.forEach { addTile(it, autoLoad = false) }
+        updateVideoSizes()
+        tiles.forEachIndexed { index, tile ->
+            loadStream(tile, initialDelayMs = index * TILE_START_STAGGER_MS)
+        }
+        applySound()
         // the dimming of the streams covers the cells and their chats (the panels are over it, not dimmed)
         com.github.andreyasadchy.xtra.ui.tv.TvDim.addListener(dimListener)
         com.github.andreyasadchy.xtra.ui.tv.TvDim.apply(root)
@@ -251,6 +261,54 @@ class MultiStreamFragment : Fragment() {
         root.post {
             layoutTiles()
             tiles.firstOrNull()?.view?.requestFocus()
+        }
+        // Anti-freeze watchdog: detects hardware decoder stalls (static frame in STATE_READY with 0 new frames for >= 6s)
+        // and recovers the tile cleanly without freezing the box.
+        viewLifecycleOwner.lifecycleScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(FREEZE_WATCHDOG_INTERVAL_MS)
+                if (pausedByAudioFocus || leaveMuted || !isAdded) {
+                    tiles.forEach { it.freezeStallTicks = 0 }
+                    continue
+                }
+                val now = android.os.SystemClock.elapsedRealtime()
+                for (tile in tiles.toList()) {
+                    val login = tile.stream.channelLogin ?: continue
+                    val p = tile.player
+                    if (tile.isOffline || tile.playJob?.isActive == true || tile.recoveryJob?.isActive == true) {
+                        tile.freezeStallTicks = 0
+                        tile.lastRenderedFrames = -1
+                        continue
+                    }
+                    if (p.playbackState == Player.STATE_READY && p.playWhenReady) {
+                        val rendered = p.videoDecoderCounters?.renderedOutputBufferCount ?: -1
+                        if (rendered >= 0) {
+                            if (tile.lastRenderedFrames >= 0 && rendered == tile.lastRenderedFrames) {
+                                tile.freezeStallTicks++
+                                if (tile.freezeStallTicks >= FREEZE_STALL_TICKS_THRESHOLD &&
+                                    now - tile.lastFreezeRecoveryAt >= FREEZE_RECOVERY_COOLDOWN_MS
+                                ) {
+                                    tile.freezeStallTicks = 0
+                                    tile.lastRenderedFrames = -1
+                                    tile.lastFreezeRecoveryAt = now
+                                    if (!stepDownOnDecoderFailure(tile, login)) {
+                                        p.stop()
+                                        p.clearVideoSurface()
+                                        tile.texture?.let { p.setVideoTextureView(it) }
+                                        playStream(login, p, tile, backup = tile.onBackup)
+                                    }
+                                }
+                            } else {
+                                tile.freezeStallTicks = 0
+                                tile.lastRenderedFrames = rendered
+                            }
+                        }
+                    } else {
+                        tile.freezeStallTicks = 0
+                        tile.lastRenderedFrames = -1
+                    }
+                }
+            }
         }
         // statistics of the home: counted once (not multiplied by the number of tiles) for the main / focused stream
         viewLifecycleOwner.lifecycleScope.launch {
@@ -319,7 +377,7 @@ class MultiStreamFragment : Fragment() {
         }
     }
 
-    private fun addTile(stream: Stream): Tile {
+    private fun addTile(stream: Stream, autoLoad: Boolean = true): Tile {
         com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
             context = requireContext(),
             channelId = stream.channelId,
@@ -528,8 +586,11 @@ class MultiStreamFragment : Fragment() {
                 true
             } else false
         }
-        loadStream(tile)
-        applySound()
+        if (autoLoad) {
+            updateVideoSizes()
+            loadStream(tile)
+            applySound()
+        }
         return tile
     }
 
@@ -2424,7 +2485,7 @@ class MultiStreamFragment : Fragment() {
         root.removeView(container)
     }
 
-    private fun loadStream(tile: Tile) {
+    private fun loadStream(tile: Tile, initialDelayMs: Long = 0L) {
         val login = tile.stream.channelLogin ?: return
         val player = tile.player
         // the newest picture of the stream until its video comes
@@ -2440,6 +2501,8 @@ class MultiStreamFragment : Fragment() {
             ) { view != null && tile in tiles && tile.stream.channelLogin == login && (tile.texture?.alpha ?: 1f) < 1f }
         }
         tile.playingSince = 0L
+        tile.lastRenderedFrames = -1
+        tile.freezeStallTicks = 0
         tile.qualityStepsDown = 0
         tile.stops.clear()
         tile.raiseJob?.cancel()
@@ -2489,7 +2552,7 @@ class MultiStreamFragment : Fragment() {
         tile.recoveryJob?.cancel()
         tile.recoveryJob = null
         tile.recoveryAttempt = 0
-        playStream(login, player, tile)
+        playStream(login, player, tile, initialDelayMs = initialDelayMs)
         // the stream ended (no more playlist, or the end of it): it leaves the multi-stream after a few seconds
         val stateListener = object : Player.Listener {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -2729,7 +2792,7 @@ class MultiStreamFragment : Fragment() {
      * When Experimental VOD Adblock is enabled, resolves the streamer's ongoing `index-dvr.m3u8` at ~30 s behind live,
      * falling back automatically to Swap (VAFT) when the channel has no VOD or while a brand-new live builds its VOD.
      */
-    private fun playStream(login: String, player: ExoPlayer, tile: Tile, backup: Boolean = false) {
+    private fun playStream(login: String, player: ExoPlayer, tile: Tile, backup: Boolean = false, initialDelayMs: Long = 0L) {
         // a new playlist (start, ad blocker): its first seconds do not count as stops
         tile.playingSince = 0L
         tile.playJob?.cancel()
@@ -2739,6 +2802,12 @@ class MultiStreamFragment : Fragment() {
             tile.expUpgradeJob = null
         }
         tile.playJob = viewLifecycleOwner.lifecycleScope.launch {
+            if (initialDelayMs > 0L) {
+                kotlinx.coroutines.delay(initialDelayMs)
+                if (view == null || tile !in tiles || tile.stream.channelLogin != login) {
+                    return@launch
+                }
+            }
             val context = context ?: return@launch
             val app = context.applicationContext as com.github.andreyasadchy.xtra.XtraApp
             if (!backup && com.github.andreyasadchy.xtra.ui.tv.TvExperimentalAdblock.isExperimentalEnabled(context)) {
@@ -3290,6 +3359,14 @@ class MultiStreamFragment : Fragment() {
         private const val MAX = 6
         /** Time the frame of the selected stream and the names stay after the last key. */
         private const val CHROME_HIDE_MS = 5000L
+        /** Stagger between concurrent initial tile starts so hardware MediaCodec HALs don't deadlock. */
+        private const val TILE_START_STAGGER_MS = 350L
+        /** Periodic watchdog interval to detect a frozen decoder (static frame while audio/chat stay active). */
+        private const val FREEZE_WATCHDOG_INTERVAL_MS = 3_000L
+        /** Consecutive watchdog ticks with zero newly rendered frames before stepping down or reloading. */
+        private const val FREEZE_STALL_TICKS_THRESHOLD = 2
+        /** Minimum time between freeze-recovery actions on the same tile. */
+        private const val FREEZE_RECOVERY_COOLDOWN_MS = 15_000L
         private val DIRECTIONS = mapOf(
             KeyEvent.KEYCODE_DPAD_UP to View.FOCUS_UP,
             KeyEvent.KEYCODE_DPAD_DOWN to View.FOCUS_DOWN,

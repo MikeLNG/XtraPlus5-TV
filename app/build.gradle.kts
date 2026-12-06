@@ -29,8 +29,8 @@ android {
         applicationId = "com.github.razenfr.xtratv"
         minSdk = 24
         targetSdk = 37
-        versionCode = 189
-        versionName = "1.4.14-tv"
+        versionCode = 190
+        versionName = "1.4.15-tv"
         val releaseNotesFile = rootProject.file("docs/release-notes.md")
         val escapedReleaseNotes = (if (releaseNotesFile.isFile) releaseNotesFile.readText(Charsets.UTF_8) else "")
             .replace("\\", "\\\\")
@@ -125,6 +125,10 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
+
+    // Google Cast sender (mobile UI only, see cast/CastManager)
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.mediarouter)
 
     implementation(libs.coil)
     implementation(libs.coil.compose)

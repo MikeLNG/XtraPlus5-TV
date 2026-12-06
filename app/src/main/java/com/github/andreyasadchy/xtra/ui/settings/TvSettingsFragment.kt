@@ -2621,6 +2621,7 @@ class TvSettingsFragment : Fragment() {
                         summary = context.getString(R.string.tv_proxies_1440p)
                     }
                     "about_app" -> summary = TvAbout.CREDIT_TEXT
+                    "about_contributors" -> valueBadge = TvAbout.CONTRIBUTORS.size.toString()
                     "about_changelog" -> valueBadge = BuildConfig.VERSION_NAME
                     "about_device" -> summary = caps.deviceSummary
                 }
@@ -3234,6 +3235,7 @@ class TvSettingsFragment : Fragment() {
             }
             "about_app", "about_github", "about_device" -> TvAbout.show(context)
             "about_changelog" -> com.github.andreyasadchy.xtra.ui.tv.TvChangelog.show(context)
+            "about_contributors" -> TvAbout.showContributors(context)
             "about_discord" -> TvAbout.show(context, discord = true)
         }
     }
@@ -3681,7 +3683,7 @@ class TvSettingsFragment : Fragment() {
             "ui_navigation_tab_list_dialog", "ui_following_tabs_dialog", "ui_saved_tabs_dialog",
             "ui_game_tabs_dialog", "ui_search_tabs_dialog", "ui_channel_tabs_dialog",
             C.CHAT_HIGHLIGHTED_USERS, C.CHAT_BLOCKED_USERS, "downloaded_languages",
-            "backup_settings", "restore_settings", "about_changelog",
+            "backup_settings", "restore_settings", "about_contributors", "about_changelog",
         )
 
         private val PLAYER_BUTTON_ICONS = mapOf(

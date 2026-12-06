@@ -453,6 +453,12 @@
     <string name="already_at_live_edge">すでにライブに最も近い位置です</string>
     <string name="sync_to_live_ad_unavailable">広告中はライブ同期できません</string>
     <string name="audio_compressor">オーディオコンプレッサー</string>
+    <string name="player_cast">キャスト</string>
+    <string name="player_cast_summary">ストリームとクリップを Chromecast または Google Cast 対応テレビに送信します。ネットワーク上でデバイスが見つかるとボタンが表示されます。テレビでは広告はブロックされません。</string>
+    <string name="player_cast_permission">Chromecast を見つけるには、ローカル ネットワーク上のデバイスへのアクセスを許可してください</string>
+    <string name="player_cast_casting_to">%1$s にキャスト中</string>
+    <string name="player_cast_casting">キャスト中</string>
+    <string name="player_cast_failed">動画をデバイスに送信できませんでした</string>
     <string name="subtitles">サブタイトル</string>
     <string name="chat_input_toggle">チャット入力切り替え</string>
     <string name="chat_toggle">チャット切り替え</string>
@@ -1581,4 +1587,11 @@
     <string name="tv_buffer_reset_default">デフォルト値にリセット</string>
     <string name="tv_buffer_reset_default_summary">推奨されるデフォルトのバッファーとライブ遅延設定に戻します</string>
     <string name="tv_buffer_reset_done">バッファー設定をデフォルトにリセットしました</string>
+    <string name="player_free_zoom">フリーピンチズーム</string>
+    <string name="player_free_zoom_summary">2本指でピンチして最大4×まで拡大、1本指でドラッグ移動（ダブルタップでリセット）</string>
+    <string name="about_contributors">コントリビューター</string>
+    <string name="about_contributors_summary">XtraPlusに貢献したコミュニティメンバー</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast対応（モバイル）</string>
+    <string name="contributor_servisco2_desc">ポーランド語翻訳</string>
+    <string name="contributor_kvart714_desc">TVプレイヤーでのOKボタンショートカット設定</string>
 </resources>

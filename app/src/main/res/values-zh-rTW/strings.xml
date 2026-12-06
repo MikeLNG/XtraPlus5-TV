@@ -453,6 +453,12 @@
     <string name="already_at_live_edge">已處於最接近直播的位置</string>
     <string name="sync_to_live_ad_unavailable">廣告期間無法同步至直播</string>
     <string name="audio_compressor">音訊壓縮器</string>
+    <string name="player_cast">投放</string>
+    <string name="player_cast_summary">將直播和剪輯傳送到 Chromecast 或支援 Google Cast 的電視。在網路中找到裝置時會顯示按鈕。電視上的廣告不會被封鎖。</string>
+    <string name="player_cast_permission">請允許存取區域網路中的裝置以尋找 Chromecast</string>
+    <string name="player_cast_casting_to">正在投放到 %1$s</string>
+    <string name="player_cast_casting">正在投放</string>
+    <string name="player_cast_failed">無法將影片傳送到裝置</string>
     <string name="subtitles">字幕</string>
     <string name="chat_input_toggle">聊天輸入切換</string>
     <string name="chat_toggle">聊天切換</string>
@@ -1581,4 +1587,11 @@
     <string name="tv_buffer_reset_default">重設為預設值</string>
     <string name="tv_buffer_reset_default_summary">還原建議的預設緩衝與直播延遲設定</string>
     <string name="tv_buffer_reset_done">緩衝設定已重設為預設值</string>
+    <string name="player_free_zoom">自由雙指縮放</string>
+    <string name="player_free_zoom_summary">雙指捏合最高可放大至 4×，單指拖曳平移（點兩下重設）</string>
+    <string name="about_contributors">貢獻者</string>
+    <string name="about_contributors_summary">為 XtraPlus 做出貢獻的社群成員</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast 支援（行動版）</string>
+    <string name="contributor_servisco2_desc">波蘭語翻譯</string>
+    <string name="contributor_kvart714_desc">TV 播放器可自訂 OK 鍵捷徑</string>
 </resources>

@@ -454,6 +454,12 @@
     <string name="already_at_live_edge">Sudah sedekat mungkin dengan siaran langsung</string>
     <string name="sync_to_live_ad_unavailable">Tidak tersedia selama iklan</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">Transmisikan</string>
+    <string name="player_cast_summary">Kirim streaming dan klip ke Chromecast atau TV dengan Google Cast. Tombol muncul saat perangkat ditemukan di jaringan. Iklan tidak diblokir di TV.</string>
+    <string name="player_cast_permission">Izinkan akses ke perangkat di jaringan lokal untuk menemukan Chromecast</string>
+    <string name="player_cast_casting_to">Mentransmisikan ke %1$s</string>
+    <string name="player_cast_casting">Mentransmisikan</string>
+    <string name="player_cast_failed">Tidak dapat mengirim video ke perangkat</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>
@@ -1582,4 +1588,11 @@
     <string name="tv_buffer_reset_default">Reset ke nilai default</string>
     <string name="tv_buffer_reset_default_summary">Kembalikan nilai buffer dan latensi langsung Default yang disarankan</string>
     <string name="tv_buffer_reset_done">Pengaturan buffer direset ke default</string>
+    <string name="player_free_zoom">Zoom cubit bebas</string>
+    <string name="player_free_zoom_summary">Cubit dengan dua jari untuk memperbesar hingga 4× dan geser dengan satu jari (ketuk dua kali untuk reset)</string>
+    <string name="about_contributors">Kontributor</string>
+    <string name="about_contributors_summary">Anggota komunitas yang berkontribusi pada XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Dukungan Chromecast / Google Cast (seluler)</string>
+    <string name="contributor_servisco2_desc">Terjemahan bahasa Polandia</string>
+    <string name="contributor_kvart714_desc">Pintasan tombol OK yang dapat diatur di pemutar TV</string>
 </resources>

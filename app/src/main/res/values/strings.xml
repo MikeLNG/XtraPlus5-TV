@@ -473,6 +473,12 @@
     <string name="already_at_live_edge">Already as close to live as possible</string>
     <string name="sync_to_live_ad_unavailable">Sync to live unavailable during an ad</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">Cast</string>
+    <string name="player_cast_summary">Send streams and clips to a Chromecast or a TV with Google Cast. The button appears when a device is found on the network. Ads are not blocked on the TV.</string>
+    <string name="player_cast_permission">Allow access to devices on the local network to find Chromecast</string>
+    <string name="player_cast_casting_to">Casting to %1$s</string>
+    <string name="player_cast_casting">Casting</string>
+    <string name="player_cast_failed">Could not send the video to the device</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>
@@ -1602,4 +1608,11 @@
     <string name="tv_buffer_reset_default">Reset to default values</string>
     <string name="tv_buffer_reset_default_summary">Restore the recommended Default buffer and live latency values</string>
     <string name="tv_buffer_reset_done">Buffer settings reset to default</string>
+    <string name="player_free_zoom">Free pinch zoom</string>
+    <string name="player_free_zoom_summary">Pinch with two fingers to zoom up to 4× and drag with one finger to pan (double-tap to reset)</string>
+    <string name="about_contributors">Contributors</string>
+    <string name="about_contributors_summary">Community members who contributed to XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast support (mobile)</string>
+    <string name="contributor_servisco2_desc">Polish translation</string>
+    <string name="contributor_kvart714_desc">Configurable D-pad OK shortcut in TV player</string>
 </resources>
