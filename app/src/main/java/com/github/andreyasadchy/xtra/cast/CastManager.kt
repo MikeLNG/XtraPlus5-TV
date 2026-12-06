@@ -98,10 +98,10 @@ object CastManager {
         }.also { playServicesAvailable = it }
     }
 
-    /** Device supported, ExoPlayer engine, "player_cast" switch on. */
+    /** Device supported, ExoPlayer engine, "player_cast" switch on (disabled by default). */
     fun isEnabled(context: Context): Boolean {
         val prefs = context.prefs()
-        return prefs.getBoolean(C.PLAYER_CAST, true) &&
+        return prefs.getBoolean(C.PLAYER_CAST, false) &&
                 prefs.getString(C.PLAYER, C.EXOPLAYER) != C.MEDIA_PLAYER &&
                 isDeviceSupported(context)
     }

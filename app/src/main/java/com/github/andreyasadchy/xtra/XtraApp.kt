@@ -79,9 +79,10 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                 logger(DebugLogger())
             }
             if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(this@XtraApp)) {
+                val cachePercent = if (com.github.andreyasadchy.xtra.ui.view.TvUi.isLowRamDevice(this@XtraApp)) 0.12 else 0.22
                 memoryCache {
                     coil3.memory.MemoryCache.Builder()
-                        .maxSizePercent(context, 0.22)
+                        .maxSizePercent(context, cachePercent)
                         .build()
                 }
             }

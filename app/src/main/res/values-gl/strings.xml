@@ -1587,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Restablecer valores predeterminados</string>
     <string name="tv_buffer_reset_default_summary">Restaura os valores recomendados do perfil Predeterminado</string>
     <string name="tv_buffer_reset_done">Axustes de búfer restablecidos aos valores predeterminados</string>
+    <string name="player_free_zoom">Zoom libre con belisco</string>
+    <string name="player_free_zoom_summary">Belisca con dous dedos para ampliar ata 4× e arrastra cun dedo para desprazarte (dobre toque para restablecer)</string>
+    <string name="about_contributors">Colaboradores</string>
+    <string name="about_contributors_summary">Membros da comunidade que contribuíron a XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Soporte de Chromecast / Google Cast (móbil)</string>
+    <string name="contributor_servisco2_desc">Tradución ao polaco</string>
+    <string name="contributor_kvart714_desc">Atallo configurable do botón OK no reprodutor de TV</string>
 </resources>

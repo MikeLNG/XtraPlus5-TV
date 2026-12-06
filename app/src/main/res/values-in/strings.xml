@@ -1588,4 +1588,11 @@
     <string name="tv_buffer_reset_default">Reset ke nilai default</string>
     <string name="tv_buffer_reset_default_summary">Kembalikan nilai buffer dan latensi langsung Default yang disarankan</string>
     <string name="tv_buffer_reset_done">Pengaturan buffer direset ke default</string>
+    <string name="player_free_zoom">Zoom cubit bebas</string>
+    <string name="player_free_zoom_summary">Cubit dengan dua jari untuk memperbesar hingga 4× dan geser dengan satu jari (ketuk dua kali untuk reset)</string>
+    <string name="about_contributors">Kontributor</string>
+    <string name="about_contributors_summary">Anggota komunitas yang berkontribusi pada XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Dukungan Chromecast / Google Cast (seluler)</string>
+    <string name="contributor_servisco2_desc">Terjemahan bahasa Polandia</string>
+    <string name="contributor_kvart714_desc">Pintasan tombol OK yang dapat diatur di pemutar TV</string>
 </resources>

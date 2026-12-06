@@ -1587,4 +1587,11 @@
     <string name="tv_buffer_reset_default">إعادة التعيين إلى القيم الافتراضية</string>
     <string name="tv_buffer_reset_default_summary">استعادة قيم التخزين المؤقت وزمن الاستجابة الافتراضية الموصى بها</string>
     <string name="tv_buffer_reset_done">تمت إعادة تعيين إعدادات التخزين المؤقت إلى الافتراضي</string>
+    <string name="player_free_zoom">تكبير حر بالقرص</string>
+    <string name="player_free_zoom_summary">اقرص بإصبعين للتكبير حتى 4× واسحب بإصبع واحد للتحريك (انقر مرتين لإعادة الضبط)</string>
+    <string name="about_contributors">المساهمون</string>
+    <string name="about_contributors_summary">أعضاء المجتمع الذين ساهموا في XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">دعم Chromecast / Google Cast (الهاتف)</string>
+    <string name="contributor_servisco2_desc">الترجمة البولندية</string>
+    <string name="contributor_kvart714_desc">اختصار زر OK القابل للتخصيص في مشغل التلفاز</string>
 </resources>

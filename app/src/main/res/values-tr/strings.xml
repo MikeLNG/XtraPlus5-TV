@@ -1588,4 +1588,11 @@
     <string name="tv_buffer_reset_default">Varsayılan değerlere sıfırla</string>
     <string name="tv_buffer_reset_default_summary">Önerilen Varsayılan tampon ve canlı gecikme değerlerini geri yükler</string>
     <string name="tv_buffer_reset_done">Tampon ayarları varsayılana sıfırlandı</string>
+    <string name="player_free_zoom">Serbest kıstırma yakınlaştırması</string>
+    <string name="player_free_zoom_summary">4×\'e kadar yakınlaştırmak için iki parmakla kıstırın, kaydırmak için tek parmakla sürükleyin (sıfırlamak için çift dokunun)</string>
+    <string name="about_contributors">Katkıda bulunanlar</string>
+    <string name="about_contributors_summary">XtraPlus\'a katkıda bulunan topluluk üyeleri</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast desteği (mobil)</string>
+    <string name="contributor_servisco2_desc">Lehçe çeviri</string>
+    <string name="contributor_kvart714_desc">TV oynatıcıda özelleştirilebilir OK tuşu kısayolu</string>
 </resources>

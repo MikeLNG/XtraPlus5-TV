@@ -3510,17 +3510,34 @@ class MainActivity : AppCompatActivity() {
     fun startMultiStream(streams: List<Stream>, origin: Stream? = null) {
         // from here the focus belongs to the streams: nothing behind them (home, lists, side menu) may take it
         tvMultiStreamShown = true
+        com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended = true
+        com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.releaseAll()
         hideTvMenu()
         closeTvPip()
+        val hadActivePlayer = playerFragment != null
         (playerFragment as? PlayerFragment)?.let {
             it.close()
             closePlayer(focusHome = false)
         }
         setMainContentFocusable(false)
         binding.navBarContainer.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.playerContainer, com.github.andreyasadchy.xtra.ui.player.MultiStreamFragment.newInstance(streams, origin), MULTI_STREAM_TAG)
-            .commit()
+        val commitMultiStream = {
+            if (!isFinishing && !isDestroyed && tvMultiStreamShown) {
+                supportFragmentManager.beginTransaction()
+                    .replace(
+                        R.id.playerContainer,
+                        com.github.andreyasadchy.xtra.ui.player.MultiStreamFragment.newInstance(streams, origin),
+                        MULTI_STREAM_TAG,
+                    )
+                    .commitAllowingStateLoss()
+            }
+        }
+        if (hadActivePlayer) {
+            // Allow hardware video decoders (e.g. Amlogic MediaCodec HAL) to finish tearing down before MultiStream opens
+            binding.root.postDelayed(commitMultiStream, 140L)
+        } else {
+            commitMultiStream()
+        }
     }
 
     /** A multi-stream is shown (set before its screen is made, so that the focus waits for it). */

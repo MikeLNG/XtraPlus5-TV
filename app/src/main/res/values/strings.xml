@@ -1608,4 +1608,11 @@
     <string name="tv_buffer_reset_default">Reset to default values</string>
     <string name="tv_buffer_reset_default_summary">Restore the recommended Default buffer and live latency values</string>
     <string name="tv_buffer_reset_done">Buffer settings reset to default</string>
+    <string name="player_free_zoom">Free pinch zoom</string>
+    <string name="player_free_zoom_summary">Pinch with two fingers to zoom up to 4× and drag with one finger to pan (double-tap to reset)</string>
+    <string name="about_contributors">Contributors</string>
+    <string name="about_contributors_summary">Community members who contributed to XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast support (mobile)</string>
+    <string name="contributor_servisco2_desc">Polish translation</string>
+    <string name="contributor_kvart714_desc">Configurable D-pad OK shortcut in TV player</string>
 </resources>

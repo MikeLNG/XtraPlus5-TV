@@ -703,7 +703,11 @@ class TvSeekPreview(
         seekInfoBox.visibility = View.GONE
         if (videoPlayer != null) {
             container.removeCallbacks(releaseAction)
-            container.postDelayed(releaseAction, 15_000L)
+            if (com.github.andreyasadchy.xtra.ui.view.TvUi.isLowRamDevice(container.context)) {
+                releaseVideo()
+            } else {
+                container.postDelayed(releaseAction, 15_000L)
+            }
         }
     }
 

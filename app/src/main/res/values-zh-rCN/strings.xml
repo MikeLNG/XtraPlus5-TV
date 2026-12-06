@@ -1587,4 +1587,11 @@
     <string name="tv_buffer_reset_default">恢复默认值</string>
     <string name="tv_buffer_reset_default_summary">恢复推荐的默认缓冲与直播延迟设置</string>
     <string name="tv_buffer_reset_done">缓冲设置已恢复为默认值</string>
+    <string name="player_free_zoom">自由双指缩放</string>
+    <string name="player_free_zoom_summary">双指捏合最高可放大至 4×，单指拖动平移（双击重置）</string>
+    <string name="about_contributors">贡献者</string>
+    <string name="about_contributors_summary">为 XtraPlus 做出贡献的社区成员</string>
+    <string name="contributor_foxwoosh_desc">Chromecast / Google Cast 支持（移动端）</string>
+    <string name="contributor_servisco2_desc">波兰语翻译</string>
+    <string name="contributor_kvart714_desc">TV 播放器可自定义 OK 键快捷方式</string>
 </resources>

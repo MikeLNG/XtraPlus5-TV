@@ -1587,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Réinitialiser les valeurs par défaut</string>
     <string name="tv_buffer_reset_default_summary">Restaure les valeurs recommandées du profil Par défaut</string>
     <string name="tv_buffer_reset_done">Paramètres du tampon réinitialisés par défaut</string>
+    <string name="player_free_zoom">Zoom libre par pincement</string>
+    <string name="player_free_zoom_summary">Pincez à deux doigts pour zoomer jusqu\'à 4× et glissez à un doigt pour déplacer (double-tap pour réinitialiser)</string>
+    <string name="about_contributors">Contributeurs</string>
+    <string name="about_contributors_summary">Membres de la communauté ayant contribué à XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Support Chromecast / Google Cast (mobile)</string>
+    <string name="contributor_servisco2_desc">Traduction polonaise</string>
+    <string name="contributor_kvart714_desc">Raccourci OK configurable dans le lecteur TV</string>
 </resources>

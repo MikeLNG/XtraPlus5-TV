@@ -153,6 +153,109 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private var controllerHideOnTouch = true
     private val controllerHideAction = Runnable { if (view != null) hideController() }
 
+    private var videoZoomTransform = VideoZoomMath.Transform()
+    private var isPinchingVideo = false
+    private var isPanningZoomedVideo = false
+    private var wasPinchOrPanGesture = false
+    private var zoomPanDownX = 0f
+    private var zoomPanDownY = 0f
+    private var zoomPanLastX = 0f
+    private var zoomPanLastY = 0f
+    private val hideZoomBadgeAction = Runnable {
+        _binding?.zoomBadge?.let { badge ->
+            badge.animate()
+                .alpha(0f)
+                .setDuration(200L)
+                .withEndAction {
+                    if (_binding?.zoomBadge === badge) {
+                        badge.visibility = View.GONE
+                    }
+                }
+                .start()
+        }
+    }
+
+    private fun isFreeZoomEnabled(): Boolean {
+        val ctx = context ?: return false
+        return !isTv &&
+            isMaximized &&
+            playbackService?.castActive != true &&
+            ctx.prefs().getBoolean(C.PLAYER_FREE_ZOOM, true)
+    }
+
+    private fun applyVideoZoom(transform: VideoZoomMath.Transform, showBadge: Boolean) {
+        val b = _binding ?: return
+        videoZoomTransform = transform
+        b.aspectRatioFrameLayout.animate().cancel()
+        b.aspectRatioFrameLayout.scaleX = transform.scale
+        b.aspectRatioFrameLayout.scaleY = transform.scale
+        b.aspectRatioFrameLayout.translationX = transform.panX
+        b.aspectRatioFrameLayout.translationY = transform.panY
+        if (!isTv && isMaximized) {
+            if (transform.isZoomed) {
+                b.playerLayout.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+                b.playerLayout.clipToOutline = true
+            } else {
+                b.playerLayout.clipToOutline = false
+                b.playerLayout.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            }
+        }
+        if (showBadge) {
+            showZoomBadge(transform.scale)
+        }
+    }
+
+    private fun showZoomBadge(scale: Float) {
+        val badge = _binding?.zoomBadge ?: return
+        badge.removeCallbacks(hideZoomBadgeAction)
+        badge.animate().cancel()
+        badge.text = String.format(java.util.Locale.US, "%.1f×", scale)
+        badge.alpha = 1f
+        badge.visibility = View.VISIBLE
+        badge.postDelayed(hideZoomBadgeAction, 1100L)
+    }
+
+    private fun resetVideoZoom(animate: Boolean) {
+        val b = _binding ?: return
+        val wasZoomed = videoZoomTransform.isZoomed ||
+            b.aspectRatioFrameLayout.scaleX != 1f ||
+            b.aspectRatioFrameLayout.translationX != 0f ||
+            b.aspectRatioFrameLayout.translationY != 0f
+        videoZoomTransform = VideoZoomMath.Transform()
+        isPinchingVideo = false
+        isPanningZoomedVideo = false
+        if (!wasZoomed) return
+        b.aspectRatioFrameLayout.animate().cancel()
+        if (animate) {
+            showZoomBadge(VideoZoomMath.MIN_SCALE)
+            b.aspectRatioFrameLayout.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationX(0f)
+                .translationY(0f)
+                .setDuration(180L)
+                .withEndAction {
+                    if (_binding != null && !isTv && isMaximized && !videoZoomTransform.isZoomed) {
+                        _binding?.playerLayout?.clipToOutline = false
+                        _binding?.playerLayout?.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    }
+                }
+                .start()
+        } else {
+            b.aspectRatioFrameLayout.scaleX = 1f
+            b.aspectRatioFrameLayout.scaleY = 1f
+            b.aspectRatioFrameLayout.translationX = 0f
+            b.aspectRatioFrameLayout.translationY = 0f
+            b.zoomBadge.removeCallbacks(hideZoomBadgeAction)
+            b.zoomBadge.animate().cancel()
+            b.zoomBadge.visibility = View.GONE
+            if (!isTv && isMaximized) {
+                b.playerLayout.clipToOutline = false
+                b.playerLayout.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            }
+        }
+    }
+
     /**
      * TV: the HUD is shown for a moment after a switch of stream, without the focus: left / right still switch streams,
      * OK (or up / down without their shortcuts) gives it the focus as usual.
@@ -587,11 +690,14 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             val longPressTimeout = ViewConfiguration.getLongPressTimeout()
             val moveFreely = requireContext().prefs().getBoolean(C.PLAYER_MOVE_FREELY, false)
             val doubleTap = requireContext().prefs().getBoolean(C.PLAYER_DOUBLE_TAP, true) && !requireContext().prefs().getBoolean(C.CHAT_DISABLE, false)
+            fun wantsDoubleTap(): Boolean =
+                (doubleTap && !isPortrait) || (isFreeZoomEnabled() && videoZoomTransform.isZoomed)
+
             val controllerTapDetector = GestureDetector(
                 requireContext(),
                 object : GestureDetector.SimpleOnGestureListener() {
                     override fun onSingleTapUp(e: MotionEvent): Boolean {
-                        return if (!doubleTap || isPortrait) {
+                        return if (!wantsDoubleTap()) {
                             val visible = playerControls.root.isVisible
                             if (visible) {
                                 if (controllerHideOnTouch) {
@@ -610,7 +716,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
 
                     override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                        return if (doubleTap && !isPortrait) {
+                        return if (wantsDoubleTap()) {
                             val visible = playerControls.root.isVisible
                             if (visible) {
                                 if (controllerHideOnTouch) {
@@ -629,6 +735,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
 
                     override fun onDoubleTap(e: MotionEvent): Boolean {
+                        if (isFreeZoomEnabled() && videoZoomTransform.isZoomed) {
+                            resetVideoZoom(animate = true)
+                            return true
+                        }
                         return if (doubleTap && !isPortrait && isMaximized) {
                             if (chatLayout.isVisible) {
                                 hideChat()
@@ -642,6 +752,60 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 }
             )
+
+            val videoScaleDetector = android.view.ScaleGestureDetector(
+                requireContext(),
+                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScaleBegin(detector: android.view.ScaleGestureDetector): Boolean {
+                        if (!isFreeZoomEnabled()) return false
+                        isPinchingVideo = true
+                        wasPinchOrPanGesture = true
+                        isPanningZoomedVideo = false
+                        if (slidingLayout.translationY != 0f) {
+                            slidingLayout.translationY = 0f
+                            enableBackground()
+                        }
+                        if (playerControls.root.isVisible && !playerControls.progressBar.isPressed) {
+                            val cancelEvent = MotionEvent.obtain(
+                                SystemClock.uptimeMillis(),
+                                SystemClock.uptimeMillis(),
+                                MotionEvent.ACTION_CANCEL,
+                                0f,
+                                0f,
+                                0
+                            )
+                            playerControls.root.dispatchTouchEvent(cancelEvent)
+                            cancelEvent.recycle()
+                        }
+                        return true
+                    }
+
+                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                        if (!isFreeZoomEnabled()) return false
+                        val next = VideoZoomMath.zoomAt(
+                            current = videoZoomTransform,
+                            scaleFactor = detector.scaleFactor,
+                            focusX = detector.focusX,
+                            focusY = detector.focusY,
+                            containerWidth = playerLayout.width.toFloat(),
+                            containerHeight = playerLayout.height.toFloat(),
+                            contentWidth = aspectRatioFrameLayout.width.toFloat(),
+                            contentHeight = aspectRatioFrameLayout.height.toFloat(),
+                        )
+                        applyVideoZoom(next, showBadge = true)
+                        return true
+                    }
+
+                    override fun onScaleEnd(detector: android.view.ScaleGestureDetector) {
+                        isPinchingVideo = false
+                        if (videoZoomTransform.scale <= VideoZoomMath.SNAP_RESET_THRESHOLD) {
+                            resetVideoZoom(animate = true)
+                        }
+                    }
+                }
+            ).apply {
+                isQuickScaleEnabled = false
+            }
 
             fun downAction(event: MotionEvent) {
                 moveAnimation?.cancel()
@@ -675,6 +839,16 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
             fun upAction(event: MotionEvent) {
                 if (isMaximized) {
+                    if (wasPinchOrPanGesture) {
+                        wasPinchOrPanGesture = false
+                        isPanningZoomedVideo = false
+                        isPinchingVideo = false
+                        if (slidingLayout.translationY != 0f) {
+                            slidingLayout.translationY = 0f
+                            enableBackground()
+                        }
+                        return
+                    }
                     if (playerControls.progressBar.isPressed) {
                         playerControls.root.dispatchTouchEvent(event)
                     } else {
@@ -788,17 +962,34 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
             dragView.setOnTouchListener { _, event ->
                 if (!isAnimating) {
+                    val freeZoomActive = isFreeZoomEnabled()
+                    if (freeZoomActive) {
+                        videoScaleDetector.onTouchEvent(event)
+                    }
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
+                            wasPinchOrPanGesture = false
+                            isPanningZoomedVideo = false
                             activePointerId = event.getPointerId(0)
                             val x = event.x
                             val y = event.y
                             lastX = x * slidingLayout.scaleX
                             lastY = y * slidingLayout.scaleY
+                            zoomPanDownX = x
+                            zoomPanDownY = y
+                            zoomPanLastX = x
+                            zoomPanLastY = y
                             statusBarSwipe = !isPortrait && y <= 100
                             downAction(event)
                         }
                         MotionEvent.ACTION_POINTER_DOWN -> {
+                            if (freeZoomActive) {
+                                wasPinchOrPanGesture = true
+                                if (slidingLayout.translationY != 0f) {
+                                    slidingLayout.translationY = 0f
+                                    enableBackground()
+                                }
+                            }
                             if (activePointerId == -1) {
                                 val pointerIndex = event.actionIndex
                                 val pointerId = event.getPointerId(pointerIndex)
@@ -808,6 +999,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                     activePointerId = pointerId
                                     lastX = x * slidingLayout.scaleX
                                     lastY = y * slidingLayout.scaleY
+                                    zoomPanDownX = x
+                                    zoomPanDownY = y
+                                    zoomPanLastX = x
+                                    zoomPanLastY = y
                                     statusBarSwipe = !isPortrait && y <= 100
                                     downAction(event)
                                 }
@@ -815,26 +1010,63 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         }
                         MotionEvent.ACTION_MOVE -> {
                             if (isMaximized) {
-                                playerControls.root.dispatchTouchEvent(event)
-                                if (!playerControls.progressBar.isPressed && !statusBarSwipe && activePointerId != -1) {
+                                if (freeZoomActive && (isPinchingVideo || event.pointerCount >= 2)) {
+                                    // Two-finger pinch zoom is active; skip controls/minimize drag
+                                } else if (freeZoomActive && videoZoomTransform.isZoomed && !playerControls.progressBar.isPressed && !statusBarSwipe && activePointerId != -1) {
                                     val pointerIndex = event.findPointerIndex(activePointerId)
                                     if (pointerIndex != -1) {
+                                        val x = event.getX(pointerIndex)
                                         val y = event.getY(pointerIndex)
-                                        val translationY = y - lastY
-                                        if (slidingLayout.translationY + translationY < 0) {
-                                            slidingLayout.translationY = 0f
-                                            lastY = y
-                                        } else {
-                                            slidingLayout.translationY += translationY
-                                            lastY = y - translationY
-                                        }
-                                        if (slidingLayout.translationY < touchSlop) {
-                                            if (!backgroundVisible) {
-                                                enableBackground()
+                                        val dx = x - zoomPanLastX
+                                        val dy = y - zoomPanLastY
+                                        if (!isPanningZoomedVideo && kotlin.math.hypot((x - zoomPanDownX).toDouble(), (y - zoomPanDownY).toDouble()) > touchSlop) {
+                                            isPanningZoomedVideo = true
+                                            wasPinchOrPanGesture = true
+                                            if (playerControls.root.isVisible) {
+                                                val cancelEvent = MotionEvent.obtain(event).apply {
+                                                    action = MotionEvent.ACTION_CANCEL
+                                                }
+                                                playerControls.root.dispatchTouchEvent(cancelEvent)
+                                                cancelEvent.recycle()
                                             }
-                                        } else {
-                                            if (backgroundVisible) {
-                                                disableBackground()
+                                        }
+                                        if (isPanningZoomedVideo) {
+                                            val panned = VideoZoomMath.panBy(
+                                                current = videoZoomTransform,
+                                                dx = dx,
+                                                dy = dy,
+                                                containerWidth = playerLayout.width.toFloat(),
+                                                containerHeight = playerLayout.height.toFloat(),
+                                                contentWidth = aspectRatioFrameLayout.width.toFloat(),
+                                                contentHeight = aspectRatioFrameLayout.height.toFloat(),
+                                            )
+                                            applyVideoZoom(panned, showBadge = false)
+                                        }
+                                        zoomPanLastX = x
+                                        zoomPanLastY = y
+                                    }
+                                } else {
+                                    playerControls.root.dispatchTouchEvent(event)
+                                    if (!playerControls.progressBar.isPressed && !statusBarSwipe && activePointerId != -1) {
+                                        val pointerIndex = event.findPointerIndex(activePointerId)
+                                        if (pointerIndex != -1) {
+                                            val y = event.getY(pointerIndex)
+                                            val translationY = y - lastY
+                                            if (slidingLayout.translationY + translationY < 0) {
+                                                slidingLayout.translationY = 0f
+                                                lastY = y
+                                            } else {
+                                                slidingLayout.translationY += translationY
+                                                lastY = y - translationY
+                                            }
+                                            if (slidingLayout.translationY < touchSlop) {
+                                                if (!backgroundVisible) {
+                                                    enableBackground()
+                                                }
+                                            } else {
+                                                if (backgroundVisible) {
+                                                    disableBackground()
+                                                }
                                             }
                                         }
                                     }
@@ -884,6 +1116,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                             newId = id
                                             lastX = x * slidingLayout.scaleX
                                             lastY = y * slidingLayout.scaleY
+                                            zoomPanDownX = x
+                                            zoomPanDownY = y
+                                            zoomPanLastX = x
+                                            zoomPanLastY = y
                                             break
                                         }
                                     }
@@ -892,6 +1128,16 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                     upAction(event)
                                 }
                                 activePointerId = newId
+                            } else if (freeZoomActive && activePointerId != -1) {
+                                val activeIndex = event.findPointerIndex(activePointerId)
+                                if (activeIndex != -1) {
+                                    val x = event.getX(activeIndex)
+                                    val y = event.getY(activeIndex)
+                                    zoomPanDownX = x
+                                    zoomPanDownY = y
+                                    zoomPanLastX = x
+                                    zoomPanLastY = y
+                                }
                             }
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> upAction(event)
@@ -1941,6 +2187,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     fun setResizeMode() {
+        resetVideoZoom(animate = false)
         resizeMode = (resizeMode + 1).let { if (it < 5) it else 0 }
         binding.aspectRatioFrameLayout.resizeMode = resizeMode
         requireContext().prefs().edit { putInt(C.ASPECT_RATIO_LANDSCAPE, resizeMode) }
@@ -7816,6 +8063,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private fun applyCastMode(casting: Boolean) {
         val b = _binding ?: return
         if (casting) {
+            resetVideoZoom(animate = false)
             b.castOverlay.visibility = View.VISIBLE
             b.castOverlayText.isVisible = !b.playerControls.root.isVisible
             updateCastOverlay()
@@ -9808,6 +10056,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        resetVideoZoom(animate = false)
         with(binding) {
             isPortrait = newConfig.orientation == Configuration.ORIENTATION_PORTRAIT
             if (isMaximized) {
@@ -9832,6 +10081,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         with(binding) {
             if (isInPictureInPictureMode) {
+                resetVideoZoom(animate = false)
                 if (!isMaximized) {
                     isMaximized = true
                     requireActivity().onBackPressedDispatcher.addCallback(this@PlayerFragment, backPressedCallback)
@@ -10320,6 +10570,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     fun minimize() {
+        resetVideoZoom(animate = false)
         with(binding) {
             isMaximized = false
             hideTvPlayerOsd(animate = false)
@@ -10804,6 +11055,12 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     }
 
     override fun onDestroyView() {
+        _binding?.zoomBadge?.removeCallbacks(hideZoomBadgeAction)
+        _binding?.zoomBadge?.animate()?.cancel()
+        videoZoomTransform = VideoZoomMath.Transform()
+        isPinchingVideo = false
+        isPanningZoomedVideo = false
+        wasPinchOrPanGesture = false
         com.github.andreyasadchy.xtra.ui.tv.TvChatQrCompanion.scheduleDetach(this)
         tvVolumePill?.destroy()
         tvVolumePill = null

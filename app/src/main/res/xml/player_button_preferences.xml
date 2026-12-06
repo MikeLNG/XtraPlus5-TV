@@ -207,7 +207,7 @@
 
     <!-- Google Cast: phone only (TV_HIDDEN_KEYS), hidden without Play services (PlayerButtonSettingsFragment) -->
     <SwitchPreferenceCompat
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:icon="@drawable/baseline_cast_black_24"
         android:key="player_cast"
         android:summary="@string/player_cast_summary"

@@ -1587,4 +1587,11 @@
     <string name="tv_buffer_reset_default">Сбросить по умолчанию</string>
     <string name="tv_buffer_reset_default_summary">Восстановить рекомендуемые значения профиля По умолчанию</string>
     <string name="tv_buffer_reset_done">Настройки буфера сброшены по умолчанию</string>
+    <string name="player_free_zoom">Свободный зум щипком</string>
+    <string name="player_free_zoom_summary">Сведите/разведите два пальца для зума до 4× и перетаскивайте одним пальцем (двойное касание для сброса)</string>
+    <string name="about_contributors">Участники</string>
+    <string name="about_contributors_summary">Участники сообщества, внёсшие вклад в XtraPlus</string>
+    <string name="contributor_foxwoosh_desc">Поддержка Chromecast / Google Cast (мобильная версия)</string>
+    <string name="contributor_servisco2_desc">Польский перевод</string>
+    <string name="contributor_kvart714_desc">Настраиваемое действие кнопки OK в TV-плеере</string>
 </resources>

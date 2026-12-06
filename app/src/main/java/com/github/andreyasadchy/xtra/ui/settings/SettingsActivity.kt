@@ -1127,6 +1127,14 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 true
             }
+            findPreference<Preference>("about_contributors")?.setOnPreferenceClickListener {
+                if (TvUi.isTv(requireContext())) {
+                    com.github.andreyasadchy.xtra.ui.tv.TvAbout.showContributors(requireContext())
+                } else {
+                    com.github.andreyasadchy.xtra.ui.mobile.MobileBottomSheets.showContributors(requireContext())
+                }
+                true
+            }
             findPreference<Preference>("about_github")?.setOnPreferenceClickListener {
                 if (TvUi.isTv(requireContext())) {
                     com.github.andreyasadchy.xtra.ui.tv.TvAbout.show(requireContext())
