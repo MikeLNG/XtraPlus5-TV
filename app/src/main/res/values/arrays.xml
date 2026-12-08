@@ -562,6 +562,16 @@
         <item>4</item>
         <item>6</item>
     </string-array>
+    <string-array name="chatMessageSpacingEntries">
+        <item>@string/chat_message_spacing_compact</item>
+        <item>@string/chat_message_spacing_normal</item>
+        <item>@string/chat_message_spacing_comfortable</item>
+    </string-array>
+    <string-array name="chatMessageSpacingValues" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
     <string-array name="chatDelayEntries">
         <item>@string/tv_chat_delay_off</item>
         <item>@string/tv_chat_delay_auto</item>

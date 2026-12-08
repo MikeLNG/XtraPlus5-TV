@@ -78,6 +78,9 @@ class ChatAdapter(
     private val messageClickListener: ((String?) -> Unit)?,
     private val replyClickListener: (() -> Unit)?,
     private val imageClickListener: ((String?, String?, String?, Boolean?, Int?, Boolean?, String?) -> Unit)?,
+    var alternatingRows: Boolean = false,
+    var messageSpacingLevel: Int = 0,
+    var textShadow: Boolean = false,
 ) : RecyclerView.Adapter<ChatAdapter.ViewHolder>() {
 
     var translateAllMessages = false
@@ -112,6 +115,7 @@ class ChatAdapter(
             translateMessage, showLanguageDownloadDialog, true, localTwitchEmotes, thirdPartyEmotes, globalBadges, channelBadges, cheerEmotes,
             savedLocalTwitchEmotes, savedLocalBadges, savedLocalCheerEmotes, savedLocalEmotes
         )
+        applyReadabilityStyle(holder.textView, position)
         holder.itemView.layoutParams?.let { params ->
             val width = if (singleLine) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
             if (params.width != width) {
@@ -125,6 +129,32 @@ class ChatAdapter(
             backgroundColor, imageLibrary, result.builder, result.translated, emoteSize, badgeSize, gifSize, emoteQuality, animateGifs, enableOverlayEmotes,
             chatMessage, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, true
         )
+    }
+
+    private fun applyReadabilityStyle(tv: TextView, position: Int) {
+        val density = tv.resources.displayMetrics.density
+        // 1. Alternating subtle row background (never overrides mentions, highlights, first-msg, rewards, or notices)
+        if (alternatingRows && !singleLine && tv.background == null && (position and 1) == 1) {
+            tv.setBackgroundColor(if (isLightTheme) 0x0F000000 else 0x12FFFFFF)
+        }
+        // 2. Vertical spacing & line spacing (0 = Compact 1dp default, identical to original layout)
+        val horizontalPx = (5f * density).toInt()
+        val (verticalDp, lineExtraDp) = when (messageSpacingLevel) {
+            1 -> 3.5f to 1.5f
+            2 -> 6f to 3f
+            else -> 1f to 0f
+        }
+        val verticalPx = (verticalDp * density).toInt().coerceAtLeast(1)
+        if (tv.paddingTop != verticalPx || tv.paddingBottom != verticalPx || tv.paddingLeft != horizontalPx || tv.paddingRight != horizontalPx) {
+            tv.setPadding(horizontalPx, verticalPx, horizontalPx, verticalPx)
+        }
+        tv.setLineSpacing(lineExtraDp * density, 1f)
+        // 3. Optional lightweight GPU text shadow (0 cost when disabled)
+        if (textShadow) {
+            tv.setShadowLayer(2.5f * density, 0f, 1f * density, 0xCC000000.toInt())
+        } else if (tv.shadowRadius != 0f) {
+            tv.setShadowLayer(0f, 0f, 0f, android.graphics.Color.TRANSPARENT)
+        }
     }
 
     fun updateTranslation(chatMessage: ChatMessage, item: TextView, previousTranslation: String?) {

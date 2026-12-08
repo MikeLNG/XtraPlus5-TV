@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Obsługa Chromecast / Google Cast (mobile)</string>
     <string name="contributor_servisco2_desc">Polskie tłumaczenie</string>
     <string name="contributor_kvart714_desc">Konfigurowalny skrót przycisku OK w odtwarzaczu TV</string>
+    <string name="chat_alternating_rows">Naprzemienne tło wierszy</string>
+    <string name="chat_alternating_rows_summary">Delikatnie przyciemnia co drugą wiadomość na czacie dla lepszej czytelności</string>
+    <string name="chat_message_dividers">Linie oddzielające wiadomości</string>
+    <string name="chat_message_dividers_summary">Wyświetla cienką linię między wiadomościami (można łączyć z naprzemiennym tłem)</string>
+    <string name="chat_message_spacing">Odstęp między wiadomościami</string>
+    <string name="chat_message_spacing_compact">Kompaktowy (domyślny)</string>
+    <string name="chat_message_spacing_normal">Normalny</string>
+    <string name="chat_message_spacing_comfortable">Luźny</string>
+    <string name="chat_text_shadow">Cień tekstu czatu</string>
+    <string name="chat_text_shadow_summary">Dodaje lekki cień do tekstu czatu dla czytelności na jasnym wideo</string>
+    <string name="chat_emote_suggestion_bar">Pasek podpowiedzi emotek</string>
+    <string name="chat_emote_suggestion_bar_summary">Pokazuje pasujące emotki nad polem wpisywania podczas pisania (bez wpisywania \':\')</string>
+    <string name="player_mirror">Odbicie lustrzane wideo</string>
+    <string name="player_mirror_summary">Odwraca obraz w poziomie (lewo/prawo) dla odbitych kamer streamerów</string>
+    <string name="login_webview_crashed">Strona logowania wyczerpała pamięć na tym urządzeniu. Przełączanie na logowanie kodem aktywacyjnym.</string>
 </resources>

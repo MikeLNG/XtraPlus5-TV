@@ -1595,4 +1595,19 @@
     <string name="contributor_foxwoosh_desc">Dukungan Chromecast / Google Cast (seluler)</string>
     <string name="contributor_servisco2_desc">Terjemahan bahasa Polandia</string>
     <string name="contributor_kvart714_desc">Pintasan tombol OK yang dapat diatur di pemutar TV</string>
+    <string name="chat_alternating_rows">Latar baris bergantian</string>
+    <string name="chat_alternating_rows_summary">Beri bayangan tipis pada setiap pesan kedua agar lebih mudah dibaca</string>
+    <string name="chat_message_dividers">Pemisah pesan</string>
+    <string name="chat_message_dividers_summary">Tampilkan garis tipis di antara pesan obrolan (dapat digabung dengan baris bergantian)</string>
+    <string name="chat_message_spacing">Jarak antar pesan</string>
+    <string name="chat_message_spacing_compact">Ringkas (bawaan)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Lega</string>
+    <string name="chat_text_shadow">Bayangan teks obrolan</string>
+    <string name="chat_text_shadow_summary">Tambahkan bayangan tipis pada teks obrolan agar terbaca di atas video terang</string>
+    <string name="chat_emote_suggestion_bar">Bilah saran emote</string>
+    <string name="chat_emote_suggestion_bar_summary">Tampilkan emote yang cocok di atas kotak ketik saat mengetik (tanpa perlu \':\')</string>
+    <string name="player_mirror">Cerminkan video</string>
+    <string name="player_mirror_summary">Balik video secara horizontal (kiri/kanan) untuk kamera streamer yang terbalik</string>
+    <string name="login_webview_crashed">Halaman login kehabisan memori di perangkat ini. Beralih ke login kode aktivasi.</string>
 </resources>

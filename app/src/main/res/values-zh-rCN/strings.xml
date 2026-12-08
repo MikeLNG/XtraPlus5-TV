@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Chromecast / Google Cast 支持（移动端）</string>
     <string name="contributor_servisco2_desc">波兰语翻译</string>
     <string name="contributor_kvart714_desc">TV 播放器可自定义 OK 键快捷方式</string>
+    <string name="chat_alternating_rows">交替行背景</string>
+    <string name="chat_alternating_rows_summary">每隔一条聊天消息轻微着色，让阅读更清晰</string>
+    <string name="chat_message_dividers">消息分隔线</string>
+    <string name="chat_message_dividers_summary">在聊天消息之间显示细分隔线（可与交替行同时启用）</string>
+    <string name="chat_message_spacing">消息间距</string>
+    <string name="chat_message_spacing_compact">紧凑（默认）</string>
+    <string name="chat_message_spacing_normal">标准</string>
+    <string name="chat_message_spacing_comfortable">宽松</string>
+    <string name="chat_text_shadow">聊天文字阴影</string>
+    <string name="chat_text_shadow_summary">为聊天文字添加轻微阴影，在明亮画面上更易阅读</string>
+    <string name="chat_emote_suggestion_bar">表情联想栏</string>
+    <string name="chat_emote_suggestion_bar_summary">输入文字时在输入框上方自动显示匹配的表情（无需输入 \':\'）</string>
+    <string name="player_mirror">视频水平镜像</string>
+    <string name="player_mirror_summary">左右翻转视频画面，适合镜像摄像头直播</string>
+    <string name="login_webview_crashed">此设备上的登录网页内存不足，正在切换为激活码登录。</string>
 </resources>

@@ -256,6 +256,33 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
+    protected var isVideoMirrored = false
+        private set
+
+    protected open fun onVideoMirrorChanged(mirrored: Boolean) {}
+
+    protected fun updateMirrorButtonVisual() {
+        val btn = _binding?.playerControls?.mirrorVideo ?: return
+        val tint = if (isVideoMirrored) {
+            if (isTv) com.github.andreyasadchy.xtra.ui.tv.TvAccent.color
+            else com.google.android.material.color.MaterialColors.getColor(btn, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
+        } else {
+            Color.WHITE
+        }
+        btn.imageTintList = android.content.res.ColorStateList.valueOf(tint)
+    }
+
+    protected fun applyVideoMirror(mirrored: Boolean) {
+        if (isVideoMirrored == mirrored) return
+        isVideoMirrored = mirrored
+        updateMirrorButtonVisual()
+        onVideoMirrorChanged(mirrored)
+    }
+
+    protected fun toggleVideoMirror() {
+        applyVideoMirror(!isVideoMirrored)
+    }
+
     /**
      * TV: the HUD is shown for a moment after a switch of stream, without the focus: left / right still switch streams,
      * OK (or up / down without their shortcuts) gives it the focus as usual.
@@ -1843,6 +1870,16 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             showSleepTimerDialog()
                         }
                     }
+                }
+                if (this@PlayerFragment is ExoPlayerFragment && requireContext().prefs().getBoolean(C.PLAYER_MIRROR, false)) {
+                    mirrorVideo.visibility = View.VISIBLE
+                    updateMirrorButtonVisual()
+                    mirrorVideo.setOnClickListener {
+                        showController(force = true)
+                        toggleVideoMirror()
+                    }
+                } else {
+                    mirrorVideo.visibility = View.GONE
                 }
                 if (playbackService?.type != BasePlaybackService.OFFLINE_VIDEO) {
                     if (playbackService?.loaded == true) {
@@ -6749,6 +6786,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 download to R.string.download,
                 sleepTimer to R.string.sleep_timer,
                 aspectRatio to R.string.tv_aspect_ratio,
+                mirrorVideo to R.string.player_mirror,
                 menu to R.string.settings,
                 minimize to R.string.minimize,
             )
@@ -8064,6 +8102,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val b = _binding ?: return
         if (casting) {
             resetVideoZoom(animate = false)
+            applyVideoMirror(false)
             b.castOverlay.visibility = View.VISIBLE
             b.castOverlayText.isVisible = !b.playerControls.root.isVisible
             updateCastOverlay()
@@ -8099,7 +8138,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val live = playbackService?.type == BasePlaybackService.STREAM
         with(b.playerControls) {
             listOfNotNull(
-                quality, aspectRatio, statsForNerds, audioOnly, subtitles, audioCompressor, restart, seekLive, tvGoLive,
+                quality, aspectRatio, mirrorVideo, statsForNerds, audioOnly, subtitles, audioCompressor, restart, seekLive, tvGoLive,
                 tvProxy, volume, speed.takeIf { live }, rewind.takeIf { live }, fastForward.takeIf { live },
             ).forEach { view ->
                 if (view.visibility != View.GONE) {
@@ -11061,6 +11100,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         isPinchingVideo = false
         isPanningZoomedVideo = false
         wasPinchOrPanGesture = false
+        isVideoMirrored = false
         com.github.andreyasadchy.xtra.ui.tv.TvChatQrCompanion.scheduleDetach(this)
         tvVolumePill?.destroy()
         tvVolumePill = null

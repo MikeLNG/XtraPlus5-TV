@@ -3701,6 +3701,7 @@ class TvSettingsFragment : Fragment() {
             "player_follow" to R.drawable.baseline_favorite_border_black_24,
             "player_sleep" to R.drawable.baseline_alarm_black_24,
             "player_speedbutton" to androidx.media3.ui.R.drawable.exo_ic_speed,
+            C.PLAYER_MIRROR to R.drawable.ic_flip_horizontal_24,
             "player_settings" to R.drawable.tv_ic_hd,
             "player_menu" to R.drawable.baseline_settings_black_24,
             "player_gamesbutton" to R.drawable.baseline_format_list_bulleted_black_24,

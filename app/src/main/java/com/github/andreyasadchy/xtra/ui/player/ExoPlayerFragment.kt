@@ -70,18 +70,47 @@ class ExoPlayerFragment : PlayerFragment() {
         binding.dragView.alpha = 1f
         binding.adHideOverlay.alpha = 1f
 
-        binding.playerSurface.visibility = if (hideMain) View.GONE else View.VISIBLE
-        if (!hideMain) {
-            service?.player?.setVideoSurfaceView(binding.playerSurface)
-        }
-        if (secondaryPlayer && !hideMain) {
-            binding.adHideOverlay.visibility = View.GONE
-            binding.secondaryPlayerSurface.visibility = View.VISIBLE
-            service?.secondaryPlayer?.setVideoSurfaceView(binding.secondaryPlayerSurface)
-        } else {
+        if (isVideoMirrored) {
+            service?.player?.clearVideoSurfaceView(binding.playerSurface)
             service?.secondaryPlayer?.clearVideoSurfaceView(binding.secondaryPlayerSurface)
+            binding.playerSurface.visibility = View.GONE
             binding.secondaryPlayerSurface.visibility = View.GONE
-            binding.adHideOverlay.isVisible = service?.isHidingAds == true
+            binding.mirrorTextureView.scaleX = -1f
+            binding.mirrorTextureView.visibility = if (hideMain) View.GONE else View.VISIBLE
+            if (!hideMain) {
+                if (secondaryPlayer) {
+                    binding.adHideOverlay.visibility = View.GONE
+                    service?.player?.clearVideoTextureView(binding.mirrorTextureView)
+                    service?.secondaryPlayer?.setVideoTextureView(binding.mirrorTextureView)
+                } else {
+                    service?.secondaryPlayer?.clearVideoTextureView(binding.mirrorTextureView)
+                    service?.player?.setVideoTextureView(binding.mirrorTextureView)
+                    binding.adHideOverlay.isVisible = service?.isHidingAds == true
+                }
+            } else {
+                service?.player?.clearVideoTextureView(binding.mirrorTextureView)
+                service?.secondaryPlayer?.clearVideoTextureView(binding.mirrorTextureView)
+            }
+        } else {
+            if (binding.mirrorTextureView.isVisible || binding.mirrorTextureView.scaleX != 1f) {
+                service?.player?.clearVideoTextureView(binding.mirrorTextureView)
+                service?.secondaryPlayer?.clearVideoTextureView(binding.mirrorTextureView)
+                binding.mirrorTextureView.scaleX = 1f
+                binding.mirrorTextureView.visibility = View.GONE
+            }
+            binding.playerSurface.visibility = if (hideMain) View.GONE else View.VISIBLE
+            if (!hideMain) {
+                service?.player?.setVideoSurfaceView(binding.playerSurface)
+            }
+            if (secondaryPlayer && !hideMain) {
+                binding.adHideOverlay.visibility = View.GONE
+                binding.secondaryPlayerSurface.visibility = View.VISIBLE
+                service?.secondaryPlayer?.setVideoSurfaceView(binding.secondaryPlayerSurface)
+            } else {
+                service?.secondaryPlayer?.clearVideoSurfaceView(binding.secondaryPlayerSurface)
+                binding.secondaryPlayerSurface.visibility = View.GONE
+                binding.adHideOverlay.isVisible = service?.isHidingAds == true
+            }
         }
 
         playerListener?.let { listener ->
@@ -96,6 +125,10 @@ class ExoPlayerFragment : PlayerFragment() {
         if (!requireContext().prefs().getBoolean(C.PLAYER_KEEP_SCREEN_ON_WHEN_PAUSED, false) && canEnterPictureInPicture()) {
             requireView().keepScreenOn = service?.visiblePlayer?.isPlaying == true
         }
+    }
+
+    override fun onVideoMirrorChanged(mirrored: Boolean) {
+        applyCurrentVideoOutput()
     }
 
     override fun onTvMinimizedChanged(minimized: Boolean) {
@@ -314,7 +347,12 @@ class ExoPlayerFragment : PlayerFragment() {
                 } else {
                     parameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                 }
-                binding.playerSurface.visibility = if (hideMainSurface) View.GONE else View.VISIBLE
+                if (isVideoMirrored) {
+                    binding.playerSurface.visibility = View.GONE
+                    binding.mirrorTextureView.visibility = if (hideMainSurface) View.GONE else View.VISIBLE
+                } else {
+                    binding.playerSurface.visibility = if (hideMainSurface) View.GONE else View.VISIBLE
+                }
                 binding.adHideOverlay.isVisible = service?.isHidingAds == true
             }
         }
@@ -945,6 +983,10 @@ class ExoPlayerFragment : PlayerFragment() {
         service.serviceListener = null
         service.player?.clearVideoSurfaceView(binding.playerSurface)
         service.secondaryPlayer?.clearVideoSurfaceView(binding.secondaryPlayerSurface)
+        service.player?.clearVideoTextureView(binding.mirrorTextureView)
+        service.secondaryPlayer?.clearVideoTextureView(binding.mirrorTextureView)
+        binding.mirrorTextureView.scaleX = 1f
+        binding.mirrorTextureView.visibility = View.GONE
         binding.secondaryPlayerSurface.visibility = View.GONE
         binding.adHideOverlay.visibility = View.GONE
         service.prepareStreamSwitch()
@@ -966,6 +1008,10 @@ class ExoPlayerFragment : PlayerFragment() {
         if (view != null) {
             playbackService?.player?.clearVideoSurfaceView(binding.playerSurface)
             playbackService?.secondaryPlayer?.clearVideoSurfaceView(binding.secondaryPlayerSurface)
+            playbackService?.player?.clearVideoTextureView(binding.mirrorTextureView)
+            playbackService?.secondaryPlayer?.clearVideoTextureView(binding.mirrorTextureView)
+            binding.mirrorTextureView.scaleX = 1f
+            binding.mirrorTextureView.visibility = View.GONE
             binding.secondaryPlayerSurface.visibility = View.GONE
             binding.adHideOverlay.visibility = View.GONE
         }

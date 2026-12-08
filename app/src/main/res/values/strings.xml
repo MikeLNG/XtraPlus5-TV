@@ -1615,4 +1615,19 @@
     <string name="contributor_foxwoosh_desc">Chromecast / Google Cast support (mobile)</string>
     <string name="contributor_servisco2_desc">Polish translation</string>
     <string name="contributor_kvart714_desc">Configurable D-pad OK shortcut in TV player</string>
+    <string name="chat_alternating_rows">Alternating row backgrounds</string>
+    <string name="chat_alternating_rows_summary">Subtly shade every second chat message for easier reading</string>
+    <string name="chat_message_dividers">Message dividers</string>
+    <string name="chat_message_dividers_summary">Show a thin separator line between chat messages (can be combined with alternating rows)</string>
+    <string name="chat_message_spacing">Message spacing</string>
+    <string name="chat_message_spacing_compact">Compact (default)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Comfortable</string>
+    <string name="chat_text_shadow">Chat text shadow</string>
+    <string name="chat_text_shadow_summary">Add a light drop shadow to chat text for readability over bright video</string>
+    <string name="chat_emote_suggestion_bar">Emote suggestion bar</string>
+    <string name="chat_emote_suggestion_bar_summary">Show matching channel and global emotes above the input box as you type (without needing \':\')</string>
+    <string name="player_mirror">Mirror video</string>
+    <string name="player_mirror_summary">Flip the video horizontally (left/right) for mirrored streamer cameras</string>
+    <string name="login_webview_crashed">The login web page ran out of memory on this device. Switching to activation code login.</string>
 </resources>

@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">دعم Chromecast / Google Cast (الهاتف)</string>
     <string name="contributor_servisco2_desc">الترجمة البولندية</string>
     <string name="contributor_kvart714_desc">اختصار زر OK القابل للتخصيص في مشغل التلفاز</string>
+    <string name="chat_alternating_rows">تظليل الصفوف المتناوب</string>
+    <string name="chat_alternating_rows_summary">تظليل خفيف لكل رسالة ثانية لتسهيل القراءة</string>
+    <string name="chat_message_dividers">فواصل بين الرسائل</string>
+    <string name="chat_message_dividers_summary">إظهار خط فاصل رفيع بين رسائل الدردشة (يمكن دمجه مع الصفوف المتناوبة)</string>
+    <string name="chat_message_spacing">تباعد الرسائل</string>
+    <string name="chat_message_spacing_compact">مضغوط (افتراضي)</string>
+    <string name="chat_message_spacing_normal">عادي</string>
+    <string name="chat_message_spacing_comfortable">مريح</string>
+    <string name="chat_text_shadow">ظل نص الدردشة</string>
+    <string name="chat_text_shadow_summary">إضافة ظل خفيف لنص الدردشة لتحسين الوضوح فوق الفيديو الساطع</string>
+    <string name="chat_emote_suggestion_bar">شريط اقتراحات الإيموت</string>
+    <string name="chat_emote_suggestion_bar_summary">عرض الإيموت المطابقة فوق مربع الإدخال أثناء الكتابة (دون الحاجة إلى \':\')</string>
+    <string name="player_mirror">عكس الفيديو أفقياً</string>
+    <string name="player_mirror_summary">قلب الفيديو أفقياً (يمين/يسار) لكاميرات البث المعكوسة</string>
+    <string name="login_webview_crashed">نفدت الذاكرة في صفحة تسجيل الدخول على هذا الجهاز. جاري التبديل إلى تسجيل الدخول برمز التفعيل.</string>
 </resources>

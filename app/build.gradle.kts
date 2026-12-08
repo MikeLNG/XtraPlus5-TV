@@ -29,8 +29,8 @@ android {
         applicationId = "com.github.razenfr.xtratv"
         minSdk = 24
         targetSdk = 37
-        versionCode = 190
-        versionName = "1.4.15-tv"
+        versionCode = 191
+        versionName = "1.4.16-tv"
         val releaseNotesFile = rootProject.file("docs/release-notes.md")
         val escapedReleaseNotes = (if (releaseNotesFile.isFile) releaseNotesFile.readText(Charsets.UTF_8) else "")
             .replace("\\", "\\\\")
@@ -105,6 +105,7 @@ dependencies {
     implementation(libs.navigation.ui)
     implementation(libs.paging.runtime)
     implementation(libs.preference.ktx)
+    implementation(libs.profileinstaller)
     implementation(libs.recyclerview)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)

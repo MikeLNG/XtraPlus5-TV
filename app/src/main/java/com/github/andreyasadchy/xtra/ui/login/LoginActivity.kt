@@ -84,6 +84,7 @@ class LoginActivity : AppCompatActivity() {
     private var tvStep = 0
     private var codeJob: kotlinx.coroutines.Job? = null
     private var startPageLogin: (() -> Unit)? = null
+    private var webViewRendererDead = false
 
     companion object {
 
@@ -316,7 +317,7 @@ class LoginActivity : AppCompatActivity() {
                 it.getBoolean(0, false)
             }
             @Suppress("DEPRECATION")
-            if (!isLightTheme) {
+            if (!isLightTheme && (!isTv || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)) {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
                     WebSettingsCompat.setForceDark(webView.settings, WebSettingsCompat.FORCE_DARK_ON)
                 }
@@ -324,14 +325,45 @@ class LoginActivity : AppCompatActivity() {
                     WebSettingsCompat.setForceDarkStrategy(webView.settings, WebSettingsCompat.DARK_STRATEGY_WEB_THEME_DARKENING_ONLY)
                 }
             }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
             webView.settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 builtInZoomControls = true
                 displayZoomControls = false
+                if (isTv) {
+                    cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+                }
             }
             webView.webChromeClient = WebChromeClient()
             webView.webViewClient = object : WebViewClientCompat() {
+
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: android.webkit.RenderProcessGoneDetail,
+                ): Boolean {
+                    // Prevent Android/Fire OS from killing the whole app process when the WebView renderer OOMs or crashes
+                    webViewRendererDead = true
+                    readHeaders = false
+                    checkUrl = false
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    runCatching { view.destroy() }
+                    Toast.makeText(
+                        this@LoginActivity,
+                        getString(R.string.login_webview_crashed),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    if (isTv) {
+                        tvStep = 1
+                        tvScreen?.visibility = View.GONE
+                        setupExternalCodeLogin(networkLibrary, helixClientId, helixAuthUrl)
+                    } else {
+                        setupExternalCodeLogin(networkLibrary, helixClientId, helixAuthUrl)
+                    }
+                    return true
+                }
 
                 override fun shouldInterceptRequest(view: WebView, webViewRequest: WebResourceRequest): WebResourceResponse? {
                     // only the GQL requests of the Twitch page carry its token, the other requests (captcha, third parties) are ignored
@@ -464,11 +496,11 @@ class LoginActivity : AppCompatActivity() {
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    if (isTv && view != null) {
+                    if (isTv && view != null && !webViewRendererDead) {
                         // the page is made after it is loaded: looked at a few times
                         checkTvRemotePage(view)
-                        view.postDelayed({ checkTvRemotePage(view) }, 600L)
-                        view.postDelayed({ checkTvRemotePage(view) }, 1800L)
+                        view.postDelayed({ if (!webViewRendererDead) checkTvRemotePage(view) }, 600L)
+                        view.postDelayed({ if (!webViewRendererDead) checkTvRemotePage(view) }, 1800L)
                     }
                 }
             }
@@ -519,6 +551,14 @@ class LoginActivity : AppCompatActivity() {
                 },
                 onPage = {
                     resetLogin()
+                    if (webViewRendererDead) {
+                        tvStep = 1
+                        tvScreen?.visibility = View.GONE
+                        setupExternalCodeLogin(networkLibrary, helixClientId, helixAuthUrl)
+                        return@TvLoginScreen
+                    }
+                    // Free Home/thumbnail RAM before Chromium WebView loads Twitch login (crucial on 2GB Fire TV sticks)
+                    runCatching { coil3.SingletonImageLoader.get(applicationContext).memoryCache?.clear() }
                     tvStep = 2
                     tvScreen?.visibility = View.GONE
                     CookieManager.getInstance().removeAllCookies(null)
@@ -576,9 +616,11 @@ class LoginActivity : AppCompatActivity() {
         readHeaders = false
         checkUrl = false
         with(binding) {
-            webView.stopLoading()
-            webView.loadUrl("about:blank")
-            webView.visibility = View.GONE
+            if (!webViewRendererDead) {
+                webView.stopLoading()
+                webView.loadUrl("about:blank")
+                webView.visibility = View.GONE
+            }
             textZoom.visibility = View.GONE
             havingTrouble.visibility = View.GONE
             progressBar.visibility = View.GONE
@@ -1120,7 +1162,9 @@ class LoginActivity : AppCompatActivity() {
     override fun onDestroy() {
         codeJob?.cancel()
         codeJob = null
-        binding.webView.loadUrl("about:blank")
+        if (!webViewRendererDead) {
+            runCatching { binding.webView.loadUrl("about:blank") }
+        }
         super.onDestroy()
     }
 }

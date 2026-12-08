@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Support Chromecast / Google Cast (mobile)</string>
     <string name="contributor_servisco2_desc">Traduction polonaise</string>
     <string name="contributor_kvart714_desc">Raccourci OK configurable dans le lecteur TV</string>
+    <string name="chat_alternating_rows">Lignes alternées</string>
+    <string name="chat_alternating_rows_summary">Nuancer légèrement 1 message sur 2 pour faciliter la lecture</string>
+    <string name="chat_message_dividers">Séparateur entre les messages</string>
+    <string name="chat_message_dividers_summary">Afficher une fine ligne entre chaque message (combinable avec les lignes alternées)</string>
+    <string name="chat_message_spacing">Espacement des messages</string>
+    <string name="chat_message_spacing_compact">Compact (par défaut)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Aéré</string>
+    <string name="chat_text_shadow">Ombre sur le texte du chat</string>
+    <string name="chat_text_shadow_summary">Ajoute une légère ombre pour mieux lire le chat transparent sur la vidéo</string>
+    <string name="chat_emote_suggestion_bar">Barre de suggestions d\'emotes</string>
+    <string name="chat_emote_suggestion_bar_summary">Affiche les emotes correspondantes au-dessus du champ texte pendant la frappe (sans taper \':\')</string>
+    <string name="player_mirror">Miroir horizontal</string>
+    <string name="player_mirror_summary">Inverse la vidéo gauche/droite pour les caméras de streameurs inversées</string>
+    <string name="login_webview_crashed">La page de connexion a manqué de mémoire sur cet appareil. Passage à la connexion par code d\'activation.</string>
 </resources>

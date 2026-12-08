@@ -219,6 +219,8 @@ object C {
     const val PLAYER_CAST_PERMISSION_ASKED = "player_cast_permission_asked"
     /** Mobile player: allow free 2-finger pinch-to-zoom (up to 4x) and 1-finger panning on live/VOD/clip video. */
     const val PLAYER_FREE_ZOOM = "player_free_zoom"
+
+    const val PLAYER_MIRROR = "player_mirror"
     const val PLAYER_GAMES_BUTTON = "player_gamesbutton"
     const val PLAYER_VIEWER_LIST = "player_viewerlist"
     const val PLAYER_MENU = "player_menu"
@@ -336,6 +338,11 @@ object C {
     const val CHAT_RANDOM_COLOR = "chat_randomcolor"
     const val CHAT_THEME_ADAPTED_USERNAME_COLOR = "chat_theme_adapted_username_color"
     const val CHAT_BOLD_NAMES = "chat_boldnames"
+    const val CHAT_ALTERNATING_ROWS = "chat_alternating_rows"
+    const val CHAT_MESSAGE_DIVIDERS = "chat_message_dividers"
+    const val CHAT_MESSAGE_SPACING = "chat_message_spacing"
+    const val CHAT_TEXT_SHADOW = "chat_text_shadow"
+    const val CHAT_EMOTE_SUGGESTION_BAR = "chat_emote_suggestion_bar"
     const val CHAT_LIMIT = "chat_limit"
     const val CHAT_SLOW_RATE = "chat_slow_rate"
     const val CHAT_HIDE_BOTS = "chat_hide_bots"
