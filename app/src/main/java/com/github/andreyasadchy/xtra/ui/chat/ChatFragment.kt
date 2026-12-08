@@ -116,6 +116,34 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     private var messagingEnabled = false
 
     private var autoCompleteAdapter: AutoCompleteAdapter<Any>? = null
+    private var emoteSuggestionBarAdapter: EmoteSuggestionBarAdapter? = null
+    private var activeEmoteToken: EmoteSuggestionMatcher.TokenRange? = null
+    private var chatDividerDecoration: RecyclerView.ItemDecoration? = null
+
+    private fun updateChatDividerDecoration(recyclerView: RecyclerView, showDividers: Boolean, isLightTheme: Boolean) {
+        chatDividerDecoration?.let { recyclerView.removeItemDecoration(it) }
+        chatDividerDecoration = null
+        if (!showDividers || adapter?.singleLine == true) return
+        val dividerPaint = android.graphics.Paint().apply {
+            color = if (isLightTheme) 0x1F000000 else 0x22FFFFFF
+            strokeWidth = (1f * resources.displayMetrics.density).coerceAtLeast(1f)
+        }
+        val decoration = object : RecyclerView.ItemDecoration() {
+            override fun onDrawOver(c: android.graphics.Canvas, parent: RecyclerView, state: RecyclerView.State) {
+                if (adapter?.singleLine == true) return
+                val left = parent.paddingLeft.toFloat()
+                val right = (parent.width - parent.paddingRight).toFloat()
+                val childCount = parent.childCount
+                for (i in 0 until childCount - 1) {
+                    val child = parent.getChildAt(i)
+                    val y = child.bottom.toFloat()
+                    c.drawLine(left, y, right, y, dividerPaint)
+                }
+            }
+        }
+        chatDividerDecoration = decoration
+        recyclerView.addItemDecoration(decoration)
+    }
 
     private val backPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -256,11 +284,19 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             editText.clearFocus()
                             ImageClickedDialog.newInstance(url, name, format, isAnimated, source, thirdParty, emoteId).show(this@ChatFragment.childFragmentManager, "imageDialog")
                         },
+                        alternatingRows = requireContext().prefs().getBoolean(C.CHAT_ALTERNATING_ROWS, false),
+                        messageSpacingLevel = requireContext().prefs().getString(C.CHAT_MESSAGE_SPACING, "0")?.toIntOrNull() ?: 0,
+                        textShadow = requireContext().prefs().getBoolean(C.CHAT_TEXT_SHADOW, false),
                     )
+                    val showDividers = requireContext().prefs().getBoolean(C.CHAT_MESSAGE_DIVIDERS, false)
+                    val isLightChatTheme = requireContext().obtainStyledAttributes(intArrayOf(androidx.appcompat.R.attr.isLightTheme)).use {
+                        it.getBoolean(0, false)
+                    }
                     recyclerView.let {
                         it.adapter = adapter
                         it.itemAnimator = null
                         it.layoutManager = LinearLayoutManager(context).apply { stackFromEnd = true }
+                        updateChatDividerDecoration(it, showDividers, isLightChatTheme)
                         it.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                                 super.onScrollStateChanged(recyclerView, newState)
@@ -306,6 +342,26 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         }
                     }
                     if (enableMessaging) {
+                        val isTvDevice = resources.getBoolean(R.bool.isTv)
+                        val emoteBarEnabled = !isTvDevice && requireContext().prefs().getBoolean(C.CHAT_EMOTE_SUGGESTION_BAR, true)
+                        if (emoteBarEnabled) {
+                            emoteSuggestionBarAdapter = EmoteSuggestionBarAdapter(requireContext()) { emote ->
+                                val name = emote.name ?: return@EmoteSuggestionBarAdapter
+                                val editable = editText.text ?: return@EmoteSuggestionBarAdapter
+                                val token = activeEmoteToken
+                                val cursor = editText.selectionStart.coerceIn(0, editable.length)
+                                val replaceStart = token?.start?.coerceIn(0, editable.length) ?: cursor
+                                val replaceEnd = token?.end?.coerceIn(replaceStart, editable.length) ?: cursor
+                                val insertion = "$name "
+                                editable.replace(replaceStart, replaceEnd, insertion)
+                                editText.setSelection((replaceStart + insertion.length).coerceAtMost(editable.length))
+                                activeEmoteToken = null
+                                emoteSuggestionBar.visibility = View.GONE
+                            }
+                            emoteSuggestionBar.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+                            emoteSuggestionBar.adapter = emoteSuggestionBarAdapter
+                            emoteSuggestionBar.itemAnimator = null
+                        }
                         viewModel.loadRecentEmotes()
                         viewLifecycleOwner.lifecycleScope.launch {
                             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -339,6 +395,10 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                                     notifyDataSetChanged()
                                 }
                                 setNotifyOnChange(hasFocus)
+                                if (!hasFocus) {
+                                    activeEmoteToken = null
+                                    emoteSuggestionBar.visibility = View.GONE
+                                }
                             }
                         }
                         editText.addTextChangedListener(onTextChanged = { text, _, _, _ ->
@@ -348,6 +408,33 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             } else {
                                 send.visibility = View.GONE
                                 clear.visibility = View.GONE
+                            }
+                            if (emoteBarEnabled) {
+                                val seq = text ?: ""
+                                val cursor = editText.selectionStart.coerceIn(0, seq.length)
+                                val token = EmoteSuggestionMatcher.extractToken(seq, cursor)
+                                if (token != null) {
+                                    val emotes = synchronized(viewModel.autoCompleteList) {
+                                        viewModel.autoCompleteList.filterIsInstance<Emote>()
+                                    }
+                                    val matches = EmoteSuggestionMatcher.match(
+                                        query = token.query,
+                                        emotes = emotes,
+                                        recentEmoteNames = latestRecentEmoteNames.toSet(),
+                                    )
+                                    if (matches.isNotEmpty()) {
+                                        activeEmoteToken = token
+                                        emoteSuggestionBarAdapter?.submitList(matches)
+                                        emoteSuggestionBar.visibility = View.VISIBLE
+                                        editText.dismissDropDown()
+                                    } else {
+                                        activeEmoteToken = null
+                                        emoteSuggestionBar.visibility = View.GONE
+                                    }
+                                } else {
+                                    activeEmoteToken = null
+                                    emoteSuggestionBar.visibility = View.GONE
+                                }
                             }
                         })
                         editText.setTokenizer(SpaceTokenizer())
@@ -1388,6 +1475,15 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         adapter.emoteSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (prefs.getString(C.CHAT_EMOTE_SIZE, "29.5")?.toFloatOrNull() ?: 29.5f) * sizeModifier, metrics).toInt()
         adapter.badgeSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (prefs.getString(C.CHAT_BADGE_SIZE, "18.5")?.toFloatOrNull() ?: 18.5f) * sizeModifier, metrics).toInt()
         adapter.gifSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (prefs.getString(C.CHAT_GIF_SIZE, "79.5")?.toFloatOrNull() ?: 79.5f) * sizeModifier, metrics).toInt()
+        adapter.alternatingRows = prefs.getBoolean(C.CHAT_ALTERNATING_ROWS, false)
+        adapter.messageSpacingLevel = prefs.getString(C.CHAT_MESSAGE_SPACING, "0")?.toIntOrNull() ?: 0
+        adapter.textShadow = prefs.getBoolean(C.CHAT_TEXT_SHADOW, false)
+        val isLightChatTheme = requireContext().obtainStyledAttributes(intArrayOf(androidx.appcompat.R.attr.isLightTheme)).use {
+            it.getBoolean(0, false)
+        }
+        _binding?.recyclerView?.let { rv ->
+            updateChatDividerDecoration(rv, prefs.getBoolean(C.CHAT_MESSAGE_DIVIDERS, false), isLightChatTheme)
+        }
         @Suppress("NotifyDataSetChanged")
         adapter.notifyDataSetChanged()
     }

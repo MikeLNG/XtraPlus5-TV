@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Suporte a Chromecast / Google Cast (mobile)</string>
     <string name="contributor_servisco2_desc">Tradução para polonês</string>
     <string name="contributor_kvart714_desc">Atalho configurável do botão OK no player de TV</string>
+    <string name="chat_alternating_rows">Linhas alternadas</string>
+    <string name="chat_alternating_rows_summary">Destaca levemente uma a cada duas mensagens para facilitar a leitura</string>
+    <string name="chat_message_dividers">Separadores de mensagens</string>
+    <string name="chat_message_dividers_summary">Mostra uma linha fina entre as mensagens do chat (combinável com linhas alternadas)</string>
+    <string name="chat_message_spacing">Espaçamento das mensagens</string>
+    <string name="chat_message_spacing_compact">Compacto (padrão)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Confortável</string>
+    <string name="chat_text_shadow">Sombra no texto do chat</string>
+    <string name="chat_text_shadow_summary">Adiciona uma sombra leve para facilitar a leitura do chat transparente sobre o vídeo</string>
+    <string name="chat_emote_suggestion_bar">Barra de sugestões de emotes</string>
+    <string name="chat_emote_suggestion_bar_summary">Mostra emotes correspondentes acima da caixa de texto ao digitar (sem precisar de \':\')</string>
+    <string name="player_mirror">Espelhar vídeo</string>
+    <string name="player_mirror_summary">Inverte o vídeo horizontalmente (esquerda/direita) para câmeras espelhadas</string>
+    <string name="login_webview_crashed">A página de login ficou sem memória neste dispositivo. Alternando para login por código de ativação.</string>
 </resources>

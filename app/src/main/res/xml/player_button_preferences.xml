@@ -129,6 +129,14 @@
         app:singleLineTitle="false" />
 
     <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:icon="@drawable/ic_flip_horizontal_24"
+        android:key="player_mirror"
+        android:summary="@string/player_mirror_summary"
+        android:title="@string/player_mirror"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="player_speedbutton"
         android:title="@string/playback_speed"

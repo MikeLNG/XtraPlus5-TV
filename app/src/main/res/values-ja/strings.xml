@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Chromecast / Google Cast対応（モバイル）</string>
     <string name="contributor_servisco2_desc">ポーランド語翻訳</string>
     <string name="contributor_kvart714_desc">TVプレイヤーでのOKボタンショートカット設定</string>
+    <string name="chat_alternating_rows">行の交互ハイライト</string>
+    <string name="chat_alternating_rows_summary">1行おきに薄い背景を付けてチャットを読みやすくします</string>
+    <string name="chat_message_dividers">メッセージ区切り線</string>
+    <string name="chat_message_dividers_summary">チャットメッセージの間に細い区切り線を表示（交互ハイライトと併用可能）</string>
+    <string name="chat_message_spacing">メッセージ間隔</string>
+    <string name="chat_message_spacing_compact">コンパクト（デフォルト）</string>
+    <string name="chat_message_spacing_normal">標準</string>
+    <string name="chat_message_spacing_comfortable">ゆったり</string>
+    <string name="chat_text_shadow">チャット文字の影</string>
+    <string name="chat_text_shadow_summary">明るい映像の上でも読みやすいように軽いドロップシャドウを追加</string>
+    <string name="chat_emote_suggestion_bar">エモート候補バー</string>
+    <string name="chat_emote_suggestion_bar_summary">入力中に一致するエモートを入力欄の上に表示（\':\' 不要）</string>
+    <string name="player_mirror">映像の左右反転</string>
+    <string name="player_mirror_summary">反転した配信者カメラ向けに映像を左右ミラー反転します</string>
+    <string name="login_webview_crashed">このデバイスでログインページのメモリが不足しました。アクティベーションコードログインに切り替えます。</string>
 </resources>

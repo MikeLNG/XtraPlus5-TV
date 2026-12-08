@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Soporte de Chromecast / Google Cast (móbil)</string>
     <string name="contributor_servisco2_desc">Tradución ao polaco</string>
     <string name="contributor_kvart714_desc">Atallo configurable do botón OK no reprodutor de TV</string>
+    <string name="chat_alternating_rows">Filas alternadas</string>
+    <string name="chat_alternating_rows_summary">Sombrear lixeiramente unha de cada dúas mensaxes para facilitar a lectura</string>
+    <string name="chat_message_dividers">Separadores de mensaxes</string>
+    <string name="chat_message_dividers_summary">Mostrar unha liña fina entre as mensaxes do chat (combinable con filas alternadas)</string>
+    <string name="chat_message_spacing">Espazado entre mensaxes</string>
+    <string name="chat_message_spacing_compact">Compacto (predeterminado)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Amplo</string>
+    <string name="chat_text_shadow">Sombra no texto do chat</string>
+    <string name="chat_text_shadow_summary">Engade unha sombra lixeira para ler mellor o chat transparente sobre o vídeo</string>
+    <string name="chat_emote_suggestion_bar">Barra de suxestións de emotes</string>
+    <string name="chat_emote_suggestion_bar_summary">Mostra os emotes coincidentes enriba da caixa de texto ao escribir (sen escribir \':\')</string>
+    <string name="player_mirror">Espello horizontal</string>
+    <string name="player_mirror_summary">Inverte o vídeo horizontalmente (esquerda/dereita) para cámaras invertidas</string>
+    <string name="login_webview_crashed">A páxina de inicio de sesión quedou sen memoria neste dispositivo. Cambiando ao inicio con código de activación.</string>
 </resources>

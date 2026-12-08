@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Chromecast / Google Cast-Unterstützung (Mobil)</string>
     <string name="contributor_servisco2_desc">Polnische Übersetzung</string>
     <string name="contributor_kvart714_desc">Konfigurierbare OK-Taste im TV-Player</string>
+    <string name="chat_alternating_rows">Abwechselnde Zeilenhintergründe</string>
+    <string name="chat_alternating_rows_summary">Jede zweite Chatnachricht dezent hervorheben für bessere Lesbarkeit</string>
+    <string name="chat_message_dividers">Trennlinien zwischen Nachrichten</string>
+    <string name="chat_message_dividers_summary">Feine Trennlinie zwischen Chatnachrichten anzeigen (kombinierbar mit abwechselnden Zeilen)</string>
+    <string name="chat_message_spacing">Nachrichtenabstand</string>
+    <string name="chat_message_spacing_compact">Kompakt (Standard)</string>
+    <string name="chat_message_spacing_normal">Normal</string>
+    <string name="chat_message_spacing_comfortable">Großzügig</string>
+    <string name="chat_text_shadow">Chat-Textschatten</string>
+    <string name="chat_text_shadow_summary">Leichten Schatten für bessere Lesbarkeit über hellem Video hinzufügen</string>
+    <string name="chat_emote_suggestion_bar">Emote-Vorschlagsleiste</string>
+    <string name="chat_emote_suggestion_bar_summary">Passende Kanal- und globale Emotes beim Tippen über dem Eingabefeld anzeigen (ohne \':\')</string>
+    <string name="player_mirror">Video spiegeln</string>
+    <string name="player_mirror_summary">Video horizontal spiegeln (links/rechts) für gespiegelte Streamer-Kameras</string>
+    <string name="login_webview_crashed">Die Anmeldeseite hatte auf diesem Gerät zu wenig Speicher. Wechsel zur Anmeldung per Aktivierungscode.</string>
 </resources>

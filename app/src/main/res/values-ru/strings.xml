@@ -1594,4 +1594,19 @@
     <string name="contributor_foxwoosh_desc">Поддержка Chromecast / Google Cast (мобильная версия)</string>
     <string name="contributor_servisco2_desc">Польский перевод</string>
     <string name="contributor_kvart714_desc">Настраиваемое действие кнопки OK в TV-плеере</string>
+    <string name="chat_alternating_rows">Чередование фона строк</string>
+    <string name="chat_alternating_rows_summary">Слегка выделять каждое второе сообщение для удобства чтения</string>
+    <string name="chat_message_dividers">Разделители сообщений</string>
+    <string name="chat_message_dividers_summary">Тонкая линия между сообщениями чата (можно совмещать с чередованием строк)</string>
+    <string name="chat_message_spacing">Интервал между сообщениями</string>
+    <string name="chat_message_spacing_compact">Компактный (по умолчанию)</string>
+    <string name="chat_message_spacing_normal">Обычный</string>
+    <string name="chat_message_spacing_comfortable">Свободный</string>
+    <string name="chat_text_shadow">Тень текста чата</string>
+    <string name="chat_text_shadow_summary">Лёгкая тень для лучшей читаемости прозрачного чата поверх яркого видео</string>
+    <string name="chat_emote_suggestion_bar">Панель подсказок смайлов</string>
+    <string name="chat_emote_suggestion_bar_summary">Показывать подходящие смайлы над полем ввода при наборе текста (без \':\')</string>
+    <string name="player_mirror">Отразить видео горизонтально</string>
+    <string name="player_mirror_summary">Отзеркалить видео по горизонтали (лево/право) для перевёрнутых веб-камер</string>
+    <string name="login_webview_crashed">На странице входа закончилась память на этом устройстве. Переход к входу по коду активации.</string>
 </resources>
