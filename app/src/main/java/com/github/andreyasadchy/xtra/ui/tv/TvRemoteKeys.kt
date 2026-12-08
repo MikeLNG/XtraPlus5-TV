@@ -82,6 +82,8 @@ object TvRemoteKeys {
     const val ACTION_SHARE_QR = "share_qr"
     const val ACTION_RESTART_PLAYER = "restart_player"
     const val ACTION_RESTART_CHAT = "restart_chat"
+    /** XtraPlus5-TV custom: the volume bar (Left / Right). Hold OK does it when no picture-in-picture is open. */
+    const val ACTION_VOLUME = "xp5_volume"
 
     val ALL_ACTIONS = listOf(
         ACTION_DEFAULT,
@@ -104,6 +106,7 @@ object TvRemoteKeys {
         ACTION_PLAY_PAUSE,
         ACTION_RESTART_PLAYER,
         ACTION_MUTE,
+        ACTION_VOLUME, // XtraPlus5-TV custom
         ACTION_QUALITY,
         ACTION_STATS,
         ACTION_POINTS,
@@ -227,6 +230,7 @@ object TvRemoteKeys {
         ACTION_PLAY_PAUSE -> context.getString(R.string.tv_remote_action_play_pause)
         ACTION_RESTART_PLAYER -> context.getString(R.string.tv_remote_action_restart_player)
         ACTION_MUTE -> context.getString(R.string.tv_remote_action_mute)
+        ACTION_VOLUME -> "Volume" // XtraPlus5-TV custom
         ACTION_QUALITY -> context.getString(R.string.tv_remote_action_quality)
         ACTION_STATS -> context.getString(R.string.tv_remote_action_stats)
         ACTION_POINTS -> context.getString(R.string.tv_remote_action_points)
@@ -402,7 +406,7 @@ object TvRemoteKeys {
         val centerLongActions = listOf(ACTION_PIP_SWAP) + ALL_ACTIONS.filter { it != ACTION_PIP_SWAP }
         val centerLongLabels = centerLongActions.map {
             when (it) {
-                ACTION_PIP_SWAP -> context.getString(R.string.tv_remote_action_pip_swap_default)
+                ACTION_PIP_SWAP -> context.getString(R.string.tv_remote_action_pip_swap_default) + " / Volume" // XtraPlus5-TV custom: volume without PiP
                 ACTION_DEFAULT -> context.getString(R.string.tv_remote_action_show_controls)
                 else -> actionLabel(context, it)
             }

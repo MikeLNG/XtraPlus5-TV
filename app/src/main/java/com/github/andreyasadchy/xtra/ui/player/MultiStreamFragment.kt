@@ -247,6 +247,16 @@ class MultiStreamFragment : Fragment() {
         // Add all tiles first so updateVideoSizes() caps every tile with the final stream count
         // before any MediaCodec decoder starts, then stagger playback by 350ms to prevent HAL deadlocks (e.g. Amlogic).
         streams.forEach { addTile(it, autoLoad = false) }
+        // XtraPlus5-TV custom: the quality and volume chosen before the start (setup screen or saved group)
+        com.github.andreyasadchy.xtra.custom.MultiStreamSetup.take()?.let { setup ->
+            loadSound()
+            soundMix = setup.mix
+            tiles.forEach { tile ->
+                val choice = setup.choices[tile.stream.channelLogin?.lowercase()] ?: return@forEach
+                tile.qualityOverrideHeight = choice.cap
+                tile.stream.channelLogin?.let { sessionVolumes[it] = choice.volume }
+            }
+        }
         updateVideoSizes()
         tiles.forEachIndexed { index, tile ->
             loadStream(tile, initialDelayMs = index * TILE_START_STAGGER_MS)
@@ -548,6 +558,8 @@ class MultiStreamFragment : Fragment() {
                 // the frame of the selected stream and the names come back at each key, hidden again a few seconds later
                 showChrome()
             }
+            // XtraPlus5-TV custom: the volume bar of a stream (hold OK) takes Left / Right, any other key closes it
+            if (xp5VolumeKey(tile, keyCode, event)) return@setOnKeyListener true
             if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 if (panelOpenedByHold) {
                     panelOpenedByHold = false
@@ -561,14 +573,14 @@ class MultiStreamFragment : Fragment() {
                 }
                 true
             } else if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_DOWN) {
-                // OK held: the panel of the stream, also for a small stream of the focus/mosaic mode (the release of the key
-                // goes to the panel then, the flag is cleared at the next press)
+                // XtraPlus5-TV custom: OK held - the volume bar of the stream, Left / Right then change it (was: the panel of a
+                // small stream of the focus/mosaic mode; its panel is now OK on it once it's the big one)
                 if (event.repeatCount == 0) {
                     panelOpenedByHold = false
                 }
-                if (event.repeatCount == 1 && (isFocusLayout() || isMosaicLayout())) {
+                if (event.repeatCount == 1) {
                     panelOpenedByHold = true
-                    showPanel(tile)
+                    xp5StartVolume(tile)
                 }
                 true
             } else if (event.action == KeyEvent.ACTION_DOWN && keyCode in DIRECTIONS) {
@@ -586,12 +598,118 @@ class MultiStreamFragment : Fragment() {
                 true
             } else false
         }
+        // XtraPlus5-TV custom: touchpad / mouse - a click selects a stream (again: as OK), hold the click and slide
+        // left / right for its volume
+        tileView.isFocusableInTouchMode = true
+        val xp5Hold = com.github.andreyasadchy.xtra.custom.HoldSlideVolume(
+            view = tileView,
+            canStart = { tile in tiles },
+            startVolume = { xp5HeardVolume(tile) },
+            onVolume = { xp5SetVolume(tile, it, hint = null) },
+            onEnd = { com.github.andreyasadchy.xtra.custom.VolumeBar.hide(tileView) },
+            onClick = {
+                if (tileView.hasFocus()) {
+                    tileView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                    tileView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                } else {
+                    tileView.requestFocus()
+                }
+            },
+        )
+        tileView.setOnTouchListener { _, event ->
+            xp5Hold.onTouch(event)
+            true
+        }
         if (autoLoad) {
             updateVideoSizes()
             loadStream(tile)
             applySound()
         }
         return tile
+    }
+
+    // ---- XtraPlus5-TV custom: a stream's own volume ----
+
+    /** The stream whose volume bar is open (hold OK), Left / Right change its volume. */
+    private var xp5VolumeTile: Tile? = null
+    /** The OK that closed the volume bar: its release does nothing else. */
+    private var xp5SwallowOkUp = false
+    private val xp5EndVolume = Runnable { xp5VolumeTile?.let { com.github.andreyasadchy.xtra.custom.VolumeBar.hide(it.view, 0) }; xp5VolumeTile = null }
+
+    private fun xp5StartVolume(tile: Tile) {
+        loadSound()
+        xp5VolumeTile = tile
+        com.github.andreyasadchy.xtra.custom.VolumeBar.show(tile.view, xp5HeardVolume(tile), hint = "← →", hideAfterMs = 0)
+        root.removeCallbacks(xp5EndVolume)
+        root.postDelayed(xp5EndVolume, 3500L)
+    }
+
+    private fun xp5VolumeKey(tile: Tile, keyCode: Int, event: KeyEvent): Boolean {
+        val isOk = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+        if (xp5SwallowOkUp && isOk && event.action == KeyEvent.ACTION_UP) {
+            xp5SwallowOkUp = false
+            return true
+        }
+        val volumeTile = xp5VolumeTile ?: return false
+        if (volumeTile != tile || volumeTile !in tiles) {
+            xp5EndVolume.run()
+            return false
+        }
+        // the held OK that opened it keeps repeating until it's let go
+        if (isOk && (event.repeatCount > 0 || (event.action == KeyEvent.ACTION_UP && panelOpenedByHold))) return false
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                val step = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -5 else 5
+                xp5SetVolume(tile, (xp5HeardVolume(tile) + step).coerceIn(0, 100), hint = "← →")
+                root.removeCallbacks(xp5EndVolume)
+                root.postDelayed(xp5EndVolume, 3500L)
+                return true
+            }
+            KeyEvent.KEYCODE_BACK -> {
+                xp5EndVolume.run()
+                return true
+            }
+            else -> {
+                if (isOk) xp5SwallowOkUp = true
+                root.removeCallbacks(xp5EndVolume)
+                xp5EndVolume.run()
+                return isOk
+            }
+        }
+    }
+
+    /** The volume a stream is heard at now (without Mix: the selected one at full volume, the others silent). */
+    private fun xp5HeardVolume(tile: Tile): Int {
+        loadSound()
+        return when {
+            soundMix -> streamVolume(tile)
+            tile == (selectedTile?.takeIf { it in tiles } ?: tiles.firstOrNull()) -> 100
+            else -> 0
+        }
+    }
+
+    /** A stream's own volume: every stream is then heard at its own volume (Sound: Mix), as in Dual Stream. */
+    private fun xp5SetVolume(tile: Tile, volume: Int, hint: String?) {
+        val login = tile.stream.channelLogin ?: return
+        loadSound()
+        if (!soundMix) {
+            // the others keep what they were heard at: the selected one at full volume, the others silent
+            val selected = selectedTile?.takeIf { it in tiles } ?: tiles.firstOrNull()
+            tiles.forEach { other ->
+                val otherLogin = other.stream.channelLogin ?: return@forEach
+                if (otherLogin != login && otherLogin !in sessionVolumes) sessionVolumes[otherLogin] = if (other == selected) 100 else 0
+            }
+            soundMix = true
+        }
+        sessionVolumes[login] = volume
+        context?.prefs()?.let { prefs ->
+            if (prefs.getBoolean(C.TV_MULTISTREAM_SOUND_KEEP, false)) {
+                prefs.edit().putInt(C.TV_MULTISTREAM_VOLUME_PREFIX + login, volume).putBoolean(C.TV_MULTISTREAM_SOUND_MIX, true).apply()
+            }
+        }
+        applySound()
+        com.github.andreyasadchy.xtra.custom.VolumeBar.show(tile.view, volume, hint, hideAfterMs = if (hint == null) 0 else 3500L)
     }
 
     private fun findNextTile(tile: Tile, keyCode: Int): Tile? {

@@ -101,7 +101,7 @@ object TvMultiStreamPicker {
                     title = activity.getString(R.string.tv_multistream_select_title, MAX),
                     preselected = setOfNotNull(current?.channelLogin),
                     max = MAX,
-                    onValidate = { selected -> activity.startMultiStream(selected, current) },
+                    onValidate = { selected -> com.github.andreyasadchy.xtra.custom.MultiStreamSetup.show(activity, selected, current) }, // XtraPlus5-TV custom: quality / volume setup first (was: startMultiStream)
                 ),
                 // streams can be picked in the other lists too, the checked ones are kept from one tab to the other
                 rows = com.github.andreyasadchy.xtra.ui.tv.TvStreamSources.rows(activity, current),

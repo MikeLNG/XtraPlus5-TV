@@ -1,0 +1,45 @@
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds1)
+XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
+Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
+carry short hooks marked "XtraPlus5-TV custom".
+
+========================================
+1.4.16-tv-ds1
+- Its own app: installs next to XtraPlus (package com.mikelng.xtraplus5tv), named XtraPlus5-TV,
+  with "5-TV" on its launcher banner. Updates are looked for in MikeLNG/XtraPlus5-TV, not
+  XtraPlus (which would install the other app).
+- Highlight groups (as in Xtra5s): Settings > Chat > Highlight colours.
+  - Named groups (e.g. Mods, Friends), each with its own colour; highlighted users in no group
+    keep XtraPlus's gold (changeable).
+  - "New highlights go to": the group someone you highlight joins (Recent in chat, Highlight a
+    username...).
+  - A group: colour, add a username or a highlighted user, move / remove its users, rename,
+    delete (its users stay highlighted).
+  - In the player's Accounts & bots > Recent in chat, OK on a highlighted user has
+    "Group: ..." to change their group.
+  - Colours: a list of colours, or a hex code of your own.
+- Special message colours (as in Xtra5s), each with Default / Off / a colour: mentions and
+  replies to you, first-time chatters, channel point rewards, subs and announcements, cheers
+  (from a number of bits: Cheers from), bots (XtraPlus's known bots and the bot badge, plus
+  your own: Your bot accounts). Which one wins: first-time chatter, reward, cheer, sub /
+  announcement, mention, highlighted user, bot.
+- Replies (as in Xtra5s): the grey line above a reply starts with a small reply arrow, and
+  "@name" of the person replying is left out of it.
+- Volume:
+  - Player: hold OK opens the volume bar (Left / Right, 5% steps) when no picture-in-picture
+    is open (with one, hold OK still swaps it). Also a remote action, "Volume".
+  - Multi-stream: hold OK on a stream opens its volume bar, Left / Right change it, any
+    other key closes it. In focus / mosaic layouts a small stream's panel is now OK on it
+    once it's big (hold OK used to open it).
+  - Touchpad / mouse: hold the click on a video (player or any stream of a multi-stream) and
+    slide left / right; half the video's width is 0 to 100%. A click on a stream selects it,
+    a click on the selected one is OK.
+  - Changing one stream's volume turns on Sound: Mix (each stream at its own volume); the
+    others keep what they were heard at.
+- Multi-stream setup before it starts (Multi-stream > New, a saved group from the player or
+  OK on a group of the Home Multi-streams row):
+  - Watch first (OK twice starts it as before), Sound (each at its own volume / only the
+    selected stream), and for each stream Quality (Auto = XtraPlus's choice by size, or a fixed
+    one) and Volume. New multi-streams start the first stream at 100% and the others at 50%.
+  - A saved group remembers its setup; a new one can be saved as a group from here.
+  - The Home row's hold menu > Watch starts a group straight away, with its saved setup.

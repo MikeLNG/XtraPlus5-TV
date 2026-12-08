@@ -1,3 +1,13 @@
+# XtraPlus5-TV 1.4.16-tv-ds1
+
+XtraPlus 1.4.16 with Xtra5s / DankChat5-DS features (see XTRAPLUS5TV_CHANGES.txt).
+
+- **Highlight groups and special message colours** (Settings > Chat > Highlight colours): named groups of highlighted users with their own colours, and colours for mentions, first-time chatters, rewards, subs, cheers (from a number of bits) and bots.
+- **Replies**: a small reply arrow, and the replier's own @name left out of the grey line.
+- **Volume**: hold OK in the player or on a multi-stream's stream, then Left / Right; on a touchpad, hold the click on a video and slide.
+- **Multi-stream setup**: the quality and volume of each stream before it starts; saved groups remember them.
+- Installs next to XtraPlus as XtraPlus5-TV.
+
 # XtraPlus 1.4.16
 
 ### New Features

@@ -974,7 +974,7 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<Preference>("check_updates")?.setOnPreferenceClickListener {
                 viewModel.checkUpdates(
                     requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    requireContext().prefs().getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest",
+                    requireContext().prefs().getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/MikeLNG/XtraPlus5-TV/releases/latest",
                     requireContext().tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0)
                 )
                 true
@@ -1867,6 +1867,10 @@ class SettingsActivity : AppCompatActivity() {
                     }
                     true
                 }
+            }
+            findPreference<Preference>(com.github.andreyasadchy.xtra.custom.HighlightPanels.SETTINGS_KEY)?.setOnPreferenceClickListener { // XtraPlus5-TV custom
+                com.github.andreyasadchy.xtra.custom.HighlightPanels.show(requireActivity())
+                true
             }
             findPreference<Preference>(C.CHAT_BLOCKED_USERS)?.apply {
                 summary = com.github.andreyasadchy.xtra.util.chat.ChatBlocklist.summary(requireContext())

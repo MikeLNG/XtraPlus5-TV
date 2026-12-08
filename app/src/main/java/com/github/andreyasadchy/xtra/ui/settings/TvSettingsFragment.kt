@@ -2593,6 +2593,7 @@ class TvSettingsFragment : Fragment() {
                         if (count > 0) valueBadge = count.toString()
                     }
                     C.CHAT_HIGHLIGHTED_USERS -> valueBadge = ChatBlocklist.highlightedSummary(context)
+                    com.github.andreyasadchy.xtra.custom.HighlightPanels.SETTINGS_KEY -> valueBadge = com.github.andreyasadchy.xtra.custom.HighlightPanels.summary(context) // XtraPlus5-TV custom
                     C.CHAT_BLOCKED_USERS -> valueBadge = ChatBlocklist.summary(context)
                     "tv_chat_polls_popup" -> {
                         val labels = listOf(
@@ -3130,6 +3131,9 @@ class TvSettingsFragment : Fragment() {
                     refreshStamp.intValue++
                 }
             }
+            com.github.andreyasadchy.xtra.custom.HighlightPanels.SETTINGS_KEY -> { // XtraPlus5-TV custom
+                com.github.andreyasadchy.xtra.custom.HighlightPanels.show(requireActivity()).setOnDismissListener { refreshStamp.intValue++ }
+            }
             C.CHAT_BLOCKED_USERS -> {
                 ChatBlocklist.showSettingsDialog(requireActivity()) {
                     refreshStamp.intValue++
@@ -3188,7 +3192,7 @@ class TvSettingsFragment : Fragment() {
             "check_updates" -> {
                 settingsViewModel.checkUpdates(
                     context.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    context.prefs().getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/razeNFR/XtraPlus/releases/latest",
+                    context.prefs().getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/MikeLNG/XtraPlus5-TV/releases/latest",
                     context.tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0),
                 )
             }
@@ -3682,7 +3686,7 @@ class TvSettingsFragment : Fragment() {
             C.TV_MULTISTREAM_QUALITY, C.TV_SWITCHER_ROWS, "tv_dpad_shortcuts", C.TV_CUSTOM_KEYS,
             "ui_navigation_tab_list_dialog", "ui_following_tabs_dialog", "ui_saved_tabs_dialog",
             "ui_game_tabs_dialog", "ui_search_tabs_dialog", "ui_channel_tabs_dialog",
-            C.CHAT_HIGHLIGHTED_USERS, C.CHAT_BLOCKED_USERS, "downloaded_languages",
+            C.CHAT_HIGHLIGHTED_USERS, C.CHAT_BLOCKED_USERS, "downloaded_languages", com.github.andreyasadchy.xtra.custom.HighlightPanels.SETTINGS_KEY,
             "backup_settings", "restore_settings", "about_contributors", "about_changelog",
         )
 

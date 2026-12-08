@@ -26,6 +26,8 @@ object TvMultiStreamGroups {
         val id: String,
         val label: String,
         val streams: List<Stream>,
+        /** XtraPlus5-TV custom: the quality and volume of each stream chosen for this group (setup before launch). */
+        val setup: com.github.andreyasadchy.xtra.custom.MultiStreamSetup.Setup? = null,
     )
 
     fun idOf(streams: List<Stream>): String {
@@ -58,7 +60,21 @@ object TvMultiStreamGroups {
                 val id = idOf(streams).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 val label = obj.optString("label").takeIf { it.isNotBlank() }
                     ?: streams.joinToString(" + ") { it.channelName ?: it.channelLogin.orEmpty() }
-                Group(id = id, label = label, streams = streams)
+                // XtraPlus5-TV custom: the setup of the group (quality -1: Auto)
+                val setup = if (obj.has("mix")) {
+                    com.github.andreyasadchy.xtra.custom.MultiStreamSetup.Setup(
+                        mix = obj.optBoolean("mix", true),
+                        choices = (0 until streamsArr.length()).mapNotNull { j ->
+                            val s = streamsArr.optJSONObject(j) ?: return@mapNotNull null
+                            val login = s.optString("login").trim().lowercase().takeIf { it.isNotEmpty() && s.has("volume") } ?: return@mapNotNull null
+                            login to com.github.andreyasadchy.xtra.custom.MultiStreamSetup.Choice(
+                                cap = s.optInt("quality", -1).takeIf { it >= 0 },
+                                volume = s.optInt("volume", 100).coerceIn(0, 100),
+                            )
+                        }.toMap(),
+                    )
+                } else null
+                Group(id = id, label = label, streams = streams, setup = setup)
             }
         }.getOrDefault(emptyList())
     }
@@ -80,7 +96,7 @@ object TvMultiStreamGroups {
         val label = existing?.label?.takeIf { it.isNotBlank() } ?: clean.joinToString(" + ") {
             it.channelName?.takeIf { n -> n.isNotBlank() } ?: it.channelLogin.orEmpty()
         }
-        val updated = listOf(Group(id, label, clean)) + list(context).filterNot { it.id == id }
+        val updated = listOf(Group(id, label, clean, existing?.setup)) + list(context).filterNot { it.id == id }
         write(context, updated.take(MAX_GROUPS))
     }
 
@@ -92,12 +108,19 @@ object TvMultiStreamGroups {
                 val fallback = group.streams.joinToString(" + ") {
                     it.channelName?.takeIf { n -> n.isNotBlank() } ?: it.channelLogin.orEmpty()
                 }
-                Group(group.id, trimmed.ifEmpty { fallback }, group.streams)
+                Group(group.id, trimmed.ifEmpty { fallback }, group.streams, group.setup)
             } else {
                 group
             }
         }
         write(context, updated)
+    }
+
+    /** XtraPlus5-TV custom: remembers the quality and volume of each stream of a saved group. */
+    @Synchronized
+    fun saveSetup(context: Context, id: String, setup: com.github.andreyasadchy.xtra.custom.MultiStreamSetup.Setup) {
+        if (id.isEmpty()) return
+        write(context, list(context).map { if (it.id == id) Group(it.id, it.label, it.streams, setup) else it })
     }
 
     @Synchronized
@@ -115,12 +138,18 @@ object TvMultiStreamGroups {
                     put("name", s.channelName ?: "")
                     put("channelId", s.channelId ?: "")
                     put("image", s.channelImageURL ?: "")
+                    // XtraPlus5-TV custom: this stream's quality and volume
+                    group.setup?.choices?.get(s.channelLogin?.lowercase())?.let { choice ->
+                        put("quality", choice.cap ?: -1)
+                        put("volume", choice.volume)
+                    }
                 })
             }
             array.put(JSONObject().apply {
                 put("id", group.id)
                 put("label", group.label)
                 put("streams", streamsArr)
+                group.setup?.let { put("mix", it.mix) } // XtraPlus5-TV custom
             })
         }
         context.prefs().edit {
@@ -130,7 +159,8 @@ object TvMultiStreamGroups {
         changes.value++
     }
 
-    fun launchGroup(activity: MainActivity, group: Group, origin: Stream? = null) {
+    /** [setup]: XtraPlus5-TV custom, the quality / volume setup first (OK on a group), else straight away. */
+    fun launchGroup(activity: MainActivity, group: Group, origin: Stream? = null, setup: Boolean = true) {
         val logins = group.streams.mapNotNull { it.channelLogin?.trim()?.lowercase() }.distinct()
         if (logins.isEmpty()) return
         activity.lifecycleScope.launch {
@@ -171,7 +201,11 @@ object TvMultiStreamGroups {
                 group.streams
             }
             when {
-                live.size >= 2 -> activity.startMultiStream(live, origin)
+                live.size >= 2 && setup -> com.github.andreyasadchy.xtra.custom.MultiStreamSetup.show(activity, live, origin, group.id) // XtraPlus5-TV custom
+                live.size >= 2 -> {
+                    com.github.andreyasadchy.xtra.custom.MultiStreamSetup.applySaved(group) // XtraPlus5-TV custom: its saved setup
+                    activity.startMultiStream(live, origin)
+                }
                 live.size == 1 -> {
                     activity.closeMultiStream()
                     activity.startStream(live.first())

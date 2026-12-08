@@ -398,6 +398,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private fun effectiveDpadAction(action: String, pipOpen: Boolean): String {
         val Keys = com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys
+        if (!pipOpen && action == Keys.ACTION_PIP_SWAP) {
+            return Keys.ACTION_VOLUME // XtraPlus5-TV custom: hold OK opens the volume bar when there's no picture-in-picture to swap
+        }
         if (!pipOpen && Keys.isPipOnlyAction(action)) {
             return Keys.ACTION_DEFAULT
         }
@@ -987,7 +990,17 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
 
+            // XtraPlus5-TV custom: touchpad / mouse - hold the click on the video and slide left / right for the volume
+            val xp5HoldVolume = com.github.andreyasadchy.xtra.custom.HoldSlideVolume(
+                view = dragView,
+                canStart = { isTv && isMaximized && _binding != null && !isAnimating },
+                startVolume = { currentVolumePercent() },
+                onVolume = { xp5DragVolume(it) },
+                onEnd = { },
+                cancelOwn = { dragView.dispatchTouchEvent(it) },
+            )
             dragView.setOnTouchListener { _, event ->
+                if (xp5HoldVolume.onTouch(event)) return@setOnTouchListener true // XtraPlus5-TV custom
                 if (!isAnimating) {
                     val freeZoomActive = isFreeZoomEnabled()
                     if (freeZoomActive) {
@@ -2370,6 +2383,20 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             )
         }
+    }
+
+    /** XtraPlus5-TV custom: the volume from the touchpad's hold-and-slide, shown in the volume bar. */
+    private fun xp5DragVolume(percent: Int) {
+        val ctx = context ?: return
+        if (_binding == null) return
+        if (isTv && binding.playerControls.root is android.widget.RelativeLayout && tvVolumePill?.isShowing != true) {
+            showVolumeDialog()
+        }
+        if (percent > 0) unmutedVolume = percent
+        ctx.prefs().edit { putInt(C.PLAYER_VOLUME, percent) }
+        changeVolume(percent / 100f)
+        updateTvVolumeButtonIcon(percent)
+        tvVolumePill?.takeIf { it.isShowing }?.setVolumePercent(percent)
     }
 
     private fun ensureTvVolumePill(): TvVolumePill {
@@ -6401,6 +6428,10 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
             Keys.ACTION_MUTE -> togglePlayerMute()
+            Keys.ACTION_VOLUME -> { // XtraPlus5-TV custom: the volume bar; the release of the held OK goes to it, not to the player
+                heldLongKeyCode = 0
+                showVolumeDialog()
+            }
             Keys.ACTION_QUALITY -> showQualityDialog()
             Keys.ACTION_STATS -> toggleStatsForNerds()
             Keys.ACTION_POINTS -> showTvRewardsPanel()

@@ -124,6 +124,7 @@ object TvSettingIcons {
         "chat_highlight_mentions" to R.drawable.tv_ic_chat_message,
         "chat_shared_badges" to R.drawable.tv_ic_streamers,
         "chat_highlighted_users" to R.drawable.tv_ic_star,
+        "xp5_highlight_colors" to R.drawable.tv_ic_star, // XtraPlus5-TV custom
         "chat_show_usernotice" to R.drawable.tv_ic_campaign,
         "chat_show_clearmsg" to R.drawable.tv_ic_delete,
         "chat_show_clearchat" to R.drawable.tv_ic_block,

@@ -133,7 +133,7 @@ object TvChatNotices {
     /** Background of a message sent by a user on the custom Highlighted Users list: warm gold tint and left accent bar. */
     fun userHighlight(context: Context): Drawable = coloredHighlight(context, USER_HIGHLIGHT_COLOR, 0x38)
 
-    private fun coloredHighlight(context: Context, color: Int, fillAlpha: Int): Drawable {
+    fun coloredHighlight(context: Context, color: Int, fillAlpha: Int): Drawable { // XtraPlus5-TV custom: public (highlight groups)
         val bar = 3f * context.resources.displayMetrics.density
         val fillColor = (color and 0x00FFFFFF) or ((fillAlpha and 0xFF) shl 24)
         val barColor = color or 0xFF000000.toInt()

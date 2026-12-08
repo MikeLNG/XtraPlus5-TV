@@ -84,11 +84,11 @@ object ChatAdapterUtils {
                 } else {
                     chatMessage.reply?.userName ?: chatMessage.reply?.userLogin
                 }
-                val string = replyMessage.format(userName, "")
+                val string = com.github.andreyasadchy.xtra.custom.Replies.prefix(context, replyMessage, userName) // XtraPlus5-TV custom (was: replyMessage.format(userName, ""))
                 builder.append(string)
                 builder.setSpan(ForegroundColorSpan(getSavedColor("#999999", savedColors, useReadableColors, isLightTheme)), 0, string.length, SPAN_EXCLUSIVE_EXCLUSIVE)
                 builderIndex += string.length
-                val message = chatMessage.reply?.message
+                val message = com.github.andreyasadchy.xtra.custom.Replies.withoutReplierMention(chatMessage.reply?.message, chatMessage.replyParent?.userLogin, chatMessage.replyParent?.userName) // XtraPlus5-TV custom (was: chatMessage.reply?.message)
                 if (message != null) {
                     builder.append(message)
                     builder.setSpan(ForegroundColorSpan(getSavedColor("#999999", savedColors, useReadableColors, isLightTheme)), builderIndex, builderIndex + message.length, SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -472,15 +472,8 @@ object ChatAdapterUtils {
                         translateMessage(chatMessage, null)
                     }
                 }
-                when {
-                    // an answer to the user or a mention of the user: the accent color over it and a bar on its left
-                    highlightReplies && (wasMentioned || repliesTo(chatMessage, loggedInUser)) -> itemView.background = TvChatNotices.highlight(context)
-                    ChatBlocklist.isHighlighted(context, chatMessage.userLogin) -> itemView.background = TvChatNotices.userHighlight(context)
-                    chatMessage.isFirst && firstMsgVisibility < 2 -> itemView.setBackgroundResource(R.color.chatMessageFirst)
-                    chatMessage.reward?.id != null && firstMsgVisibility < 2 -> itemView.setBackgroundResource(R.color.chatMessageReward)
-                    chatMessage.systemMsg != null || chatMessage.msgId != null -> itemView.setBackgroundResource(R.color.chatMessageNotice)
-                    else -> itemView.setBackgroundResource(0)
-                }
+                // XtraPlus5-TV custom: special message colours and highlight groups (was: a when choosing mention, highlighted user, first, reward, notice)
+                com.github.andreyasadchy.xtra.custom.SpecialColors.apply(context, itemView, chatMessage, highlightReplies && (wasMentioned || repliesTo(chatMessage, loggedInUser)), firstMsgVisibility, cheerEmotes)
             }
         }
         return MessageResult(builder, images, imagePaint, userName, userNameStartIndex, translated)

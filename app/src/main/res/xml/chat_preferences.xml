@@ -195,6 +195,14 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
+    <!-- XtraPlus5-TV custom: highlight groups and special message colours -->
+    <Preference
+        android:key="xp5_highlight_colors"
+        android:title="Highlight colours"
+        android:summary="Highlight groups with their own colours, and colours for mentions, first-time chatters, rewards, subs, cheers and bots"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
     <ListPreference
         android:defaultValue="0"
         android:entries="@array/chatSlowEntries"

@@ -788,7 +788,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                     getString(R.string.tv_multistream_watch),
                     R.drawable.tv_ic_multistream,
                 ) {
-                    com.github.andreyasadchy.xtra.ui.tv.TvMultiStreamGroups.launchGroup(activity, item.group)
+                    com.github.andreyasadchy.xtra.ui.tv.TvMultiStreamGroups.launchGroup(activity, item.group, setup = false) // XtraPlus5-TV custom: Watch starts it straight away (OK on the card: setup first)
                 }
             )
             add(

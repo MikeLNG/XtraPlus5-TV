@@ -331,6 +331,7 @@ object ChatBlocklist {
         }
         val cleanName = name?.trim()?.takeIf { it.isNotEmpty() }
         writeHighlightedLocked(context, listOf(BlockedUser(norm, cleanName)) + current)
+        com.github.andreyasadchy.xtra.custom.HighlightGroups.onHighlighted(context, norm) // XtraPlus5-TV custom
         return true
     }
 
@@ -348,6 +349,7 @@ object ChatBlocklist {
         val newEntries = logins.filter { it !in existingByLogin }.map { BlockedUser(it) }
         if (newEntries.isNotEmpty()) {
             writeHighlightedLocked(context, newEntries + current)
+            newEntries.forEach { com.github.andreyasadchy.xtra.custom.HighlightGroups.onHighlighted(context, it.login) } // XtraPlus5-TV custom
         } else {
             version.value++
         }
@@ -361,6 +363,7 @@ object ChatBlocklist {
         val filtered = current.filterNot { it.login == norm }
         if (filtered.size == current.size) return false
         writeHighlightedLocked(context, filtered)
+        com.github.andreyasadchy.xtra.custom.HighlightGroups.onUnhighlighted(context, norm) // XtraPlus5-TV custom
         return true
     }
 
@@ -669,11 +672,13 @@ object ChatBlocklist {
         val options = listOf(
             context.getString(if (currentlyHighlighted) R.string.chat_unhighlight_action else R.string.chat_highlight_action),
             context.getString(if (currentlyBlocked) R.string.chat_unblock_action else R.string.chat_block_action),
+        ) + listOfNotNull( // XtraPlus5-TV custom: the group of a highlighted user
+            if (currentlyHighlighted) "Group: " + (com.github.andreyasadchy.xtra.custom.HighlightGroups.groupOf(context, user.login)?.name ?: "none") else null
         )
         val icons = listOf(
             R.drawable.tv_ic_star,
             if (currentlyBlocked) R.drawable.tv_ic_person else R.drawable.tv_ic_block,
-        )
+        ) + listOfNotNull(if (currentlyHighlighted) R.drawable.tv_ic_star else null)
         TvDialogs.showChoices(
             context = context,
             title = user.displayLabel,
@@ -693,6 +698,7 @@ object ChatBlocklist {
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
+                2 -> com.github.andreyasadchy.xtra.custom.HighlightPanels.userChoices(context, user.login, user.displayLabel) // XtraPlus5-TV custom
                 1 -> {
                     val nowBlocked = toggle(context, user.login, user.name)
                     com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
