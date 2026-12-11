@@ -261,6 +261,17 @@ class TvSeekPreview(
     private var pendingVideoSeekPos = -1L
     private val videoPumpRunnable = Runnable { flushPendingVideoSeek() }
 
+    // XtraPlus5-TV custom: a finished VOD shows its storyboard picture at once, then the exact frame from the hidden
+    // 160p player (the storyboard has one picture every 40-60 s on long VODs: the same one for several presses)
+    private var xp5Hybrid = false
+    private var xp5VideoTried = false
+    private var xp5LastVideoPos = -1L
+
+    /** The exact frame is drawn: it replaces the storyboard picture (unless a newer position is still coming). */
+    private fun xp5FrameReady() {
+        if (xp5Hybrid && pendingVideoSeekPos < 0L) imageView.visibility = View.INVISIBLE
+    }
+
     /**
      * [infoUrl] is the storyboard description of the video (seekPreviewsURL), the sprites are next to it.
      * [refresh]: the video is still being recorded, its storyboards grow, they are loaded again from time to time.
@@ -438,10 +449,21 @@ class TvSeekPreview(
             seekInfoBox.visibility = View.GONE
         }
 
-        if (videoBase != null) {
+        val hybrid = !refresh && infoUrl != null && board != null // XtraPlus5-TV custom
+        if (hybrid && videoBase == null && !xp5VideoTried) {
+            xp5VideoTried = true
+            useVideo()
+        }
+        if (videoBase != null && !hybrid) {
             showVideo(position)
             place(position, duration, showThumbnail = hasRenderedVideoFrame)
             return
+        }
+        if (hybrid && videoBase != null && position != xp5LastVideoPos) {
+            xp5Hybrid = true
+            xp5LastVideoPos = position
+            imageView.visibility = View.VISIBLE // the storyboard picture until the exact frame is drawn
+            showVideo(position)
         }
         if (infoUrl != null && (board == null || (refresh && System.currentTimeMillis() - boardLoadedAt > 60_000L))) {
             loadBoard()
@@ -520,7 +542,7 @@ class TvSeekPreview(
                 }
             }
         }
-        place(position, duration, showThumbnail = hasPreviewBitmap)
+        place(position, duration, showThumbnail = hasPreviewBitmap || (xp5Hybrid && hasRenderedVideoFrame))
     }
 
     /** Called on key release so any throttled long-press video seek snaps immediately to the exact target position. */
@@ -592,7 +614,7 @@ class TvSeekPreview(
                     val texture = TextureView(container.context)
                     frame.addView(texture, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                     textureView = texture
-                    imageView.visibility = View.GONE
+                    if (!xp5Hybrid) imageView.visibility = View.GONE // XtraPlus5-TV custom: over the frame until it's drawn
                     player.volume = 0f
                     player.playWhenReady = false
                     player.repeatMode = Player.REPEAT_MODE_OFF
@@ -605,6 +627,7 @@ class TvSeekPreview(
                         override fun onRenderedFirstFrame() {
                             hasRenderedVideoFrame = true
                             videoSeekInFlight = false
+                            xp5FrameReady() // XtraPlus5-TV custom
                             if (seekInfoBox.isShown && lastPosition >= 0L && lastDuration > 0L) {
                                 place(lastPosition, lastDuration, showThumbnail = true)
                             }
@@ -615,6 +638,7 @@ class TvSeekPreview(
 
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_READY) {
+                                xp5FrameReady() // XtraPlus5-TV custom
                                 if (!hasRenderedVideoFrame && seekInfoBox.isShown && lastPosition >= 0L && lastDuration > 0L) {
                                     hasRenderedVideoFrame = true
                                     place(lastPosition, lastDuration, showThumbnail = true)
@@ -723,6 +747,7 @@ class TvSeekPreview(
         textureView?.let { frame.removeView(it) }
         textureView = null
         imageView.visibility = View.VISIBLE
+        xp5LastVideoPos = -1L // XtraPlus5-TV custom
     }
 
     /** After a short press the thumbnail stays a moment, long enough to see it. */

@@ -357,6 +357,53 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         return com.github.andreyasadchy.xtra.custom.VodCountdown.text(positionMs, totalMs, chapters)
     }
 
+    // XtraPlus5-TV custom: seeking from the video shows only the timeline (SeekOnlyHud); Left / Right only move the
+    // marker, OK seeks there, Back cancels, and 6 s without a press cancels (as in Xtra5s)
+    private var xp5SeekHud: com.github.andreyasadchy.xtra.custom.SeekOnlyHud? = null
+    private var xp5SeekOnlyStarting = false
+    private val xp5ScrubTimeout = Runnable { cancelTvScrub() }
+    private val xp5SeekOnlyHide = Runnable { if (_binding != null) hideController() }
+    private val xp5SeekOnly: Boolean get() = xp5SeekHud?.active == true
+
+    /** Seeking from the video: the controls with the timeline only. */
+    private fun xp5EnterSeekOnly() {
+        val controls = _binding?.playerControls?.root ?: return
+        val hud = xp5SeekHud ?: com.github.andreyasadchy.xtra.custom.SeekOnlyHud(controls).also { xp5SeekHud = it }
+        controls.removeCallbacks(xp5SeekOnlyHide)
+        if (hudPeek) {
+            endHudPeek()
+            setHudInfoOnly(false)
+        }
+        hud.enter() // before showing the controls, so the chat doesn't slide up
+        xp5SeekOnlyStarting = true
+        try {
+            showController(force = true)
+        } finally {
+            xp5SeekOnlyStarting = false
+        }
+        hud.enter()
+        controls.post { if (xp5SeekOnly) xp5SeekHud?.enter() } // what showing the controls turned on afterwards
+    }
+
+    /** Back to the full controls (or nothing hidden once they hide). */
+    private fun xp5ExitSeekOnly() {
+        val hud = xp5SeekHud ?: return
+        _binding?.playerControls?.root?.removeCallbacks(xp5SeekOnlyHide)
+        if (hud.active) hud.exit()
+    }
+
+    /** After a seek or its cancel: the timeline goes 2 s later when seeking from the video, else the controls as before. */
+    private fun xp5AfterScrub() {
+        val controls = _binding?.playerControls?.root ?: return
+        controls.removeCallbacks(xp5ScrubTimeout)
+        if (xp5SeekOnly) {
+            controls.removeCallbacks(xp5SeekOnlyHide)
+            controls.postDelayed(xp5SeekOnlyHide, 2_000L)
+        } else {
+            showController()
+        }
+    }
+
     /** A live timeline: XtraPlus's own label widths. */
     protected fun xp5ClearVodWidths() {
         val controls = _binding?.playerControls ?: return
@@ -1283,6 +1330,18 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                 return@setOnKeyListener true
                             }
                         }
+                        // XtraPlus5-TV custom: while the marker is moved, Up / Down do nothing (OK seeks, Back cancels); with the
+                        // timeline only up, any other key brings the full controls
+                        if ((keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) && tvScrubPosition >= 0L) {
+                            return@setOnKeyListener true
+                        }
+                        if (xp5SeekOnly && tvScrubPosition < 0L && keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT &&
+                            keyCode != KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+                        ) {
+                            xp5ExitSeekOnly()
+                            showController()
+                            return@setOnKeyListener true
+                        }
                         // down from the timeline: back to the button the focus was on, not the nearest one
                         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN && _binding != null) {
                             if (tvScrubPosition >= 0L) {
@@ -1316,7 +1375,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             progressBar.setPlayedColor(playedColor)
                         } else {
                             if (tvScrubPosition >= 0L) {
-                                commitTvScrub()
+                                cancelTvScrub(show = false) // XtraPlus5-TV custom: only OK seeks
                             }
                             progressBar.hideScrubber(false)
                             progressBar.setPlayedColor(0xE6FFFFFF.toInt())
@@ -1380,11 +1439,13 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private var dvrInitialHudShown = false
 
+    private var xp5DvrSeekOnly = false // XtraPlus5-TV custom
+
     private fun openHudOnTimelineForDvr() {
         if (!isTv || !isAdded || _binding == null || !isMaximized) return
         hudOpenedByUser = true
         endHudPeek()
-        showController(force = true)
+        if (xp5DvrSeekOnly) xp5EnterSeekOnly() else showController(force = true) // XtraPlus5-TV custom
         binding.playerControls.root.post {
             val b = _binding ?: return@post
             if (!isAdded || !isMaximized || !b.playerControls.root.isVisible) return@post
@@ -3717,6 +3778,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
                     root.removeCallbacks(tvScrubCommitRunnable)
+                    root.removeCallbacks(xp5ScrubTimeout) // XtraPlus5-TV custom
+                    root.removeCallbacks(xp5SeekOnlyHide)
+                    if (xp5SeekOnly) xp5SeekHud?.enter()
                     if (tvScrubPosition < 0) {
                         val shiftBehindMs = if (isLive && !expVod) {
                             (playbackService as? ExoPlayerService)?.getLiveTimeShiftBehindMs() ?: 0L
@@ -3770,7 +3834,9 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     if (tvScrubPosition >= 0) {
                         seekPreview?.onScrubGestureIdle()
                         root.removeCallbacks(tvScrubCommitRunnable)
-                        root.postDelayed(tvScrubCommitRunnable, 350L)
+                        // XtraPlus5-TV custom: no seek on release (OK seeks); 6 s without a press cancels, as in Xtra5s
+                        root.removeCallbacks(xp5ScrubTimeout)
+                        root.postDelayed(xp5ScrubTimeout, 6_000L)
                     }
                 }
             }
@@ -3781,6 +3847,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private fun commitTvScrub() {
         val controls = _binding?.playerControls ?: return
         controls.root.removeCallbacks(tvScrubCommitRunnable)
+        controls.root.removeCallbacks(xp5ScrubTimeout) // XtraPlus5-TV custom
         val newPosition = tvScrubPosition
         if (newPosition < 0L) return
         val isLive = isTvLiveTimeline()
@@ -3805,34 +3872,35 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     seek(newPosition.coerceIn(0L, duration))
                 }
                 updateTvLiveTimeline()
-                showController()
+                xp5AfterScrub() // XtraPlus5-TV custom
             }
             isLive -> {
                 val wasShifted = ((playbackService as? ExoPlayerService)?.getLiveTimeShiftBehindMs() ?: 0L) > 0L
                 if (newPosition < duration - LIVE_EDGE_MS) {
                     startTvDvr(newPosition)
                     updateTvLiveTimeline()
-                    showController()
+                    xp5AfterScrub() // XtraPlus5-TV custom
                 } else {
                     if (wasShifted && newPosition >= duration - 8_000L) {
                         seekToLivePosition()
                     }
                     updateTvLiveTimeline()
-                    showController()
+                    xp5AfterScrub() // XtraPlus5-TV custom
                 }
             }
             dvrStream != null && newPosition >= duration - LIVE_EDGE_MS -> (activity as? MainActivity)?.startStream(dvrStream)
             else -> {
                 seek(newPosition)
-                showController()
+                xp5AfterScrub() // XtraPlus5-TV custom
             }
         }
     }
 
-    private fun cancelTvScrub(): Boolean {
+    private fun cancelTvScrub(show: Boolean = true): Boolean {
         val controls = _binding?.playerControls ?: return false
         if (tvScrubPosition < 0L) return false
         controls.root.removeCallbacks(tvScrubCommitRunnable)
+        controls.root.removeCallbacks(xp5ScrubTimeout) // XtraPlus5-TV custom
         tvScrubPosition = -1L
         tvScrubOriginPosition = -1L
         tvScrubDuration = 0L
@@ -3842,7 +3910,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (isTvLiveTimeline()) {
             updateTvLiveTimeline()
         }
-        showController()
+        if (show) xp5AfterScrub() // XtraPlus5-TV custom: was showController()
         return true
     }
 
@@ -6786,7 +6854,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
         // the small window in a bottom corner goes up over the controls while they are shown (not for the info only of a
         // switch: no bar of buttons to make room for)
-        val lift = visible && !hudPeek
+        val lift = visible && !hudPeek && !xp5SeekOnly // XtraPlus5-TV custom: no lift while only the timeline shows
         (activity as? MainActivity)?.onTvControlsVisibility(lift)
         updateTvClockVisibility(visible)
         with(binding) {
@@ -9523,13 +9591,16 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     // seek with the timeline: the following key events go to the focused time bar
                     if (event.action == KeyEvent.ACTION_DOWN) {
                         hudOpenedByUser = true
-                        showController(force = true)
+                        if (isTv && hudHiddenOrPeek && tvScrubPosition < 0L) xp5EnterSeekOnly() // XtraPlus5-TV custom: the timeline only
+                        else showController(force = true)
                         binding.playerControls.progressBar.requestFocus()
                     }
                     onTimeBarKey(keyCode, event)
                 } else if (isTv && !isAtLiveEdgeForStreamSwitch()) {
                     if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        xp5DvrSeekOnly = hudHiddenOrPeek // XtraPlus5-TV custom: the timeline only
                         openHudOnTimelineForDvr()
+                        xp5DvrSeekOnly = false
                     }
                     true
                 } else {
@@ -9605,6 +9676,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         if (show && isTv) {
             restoreTvOledProtection()
         }
+        if (show && xp5SeekOnly && !xp5SeekOnlyStarting && tvScrubPosition < 0L) xp5ExitSeekOnly() // XtraPlus5-TV custom
         if (show) {
             if (controllerIsAnimating && controllerHiding && !force) {
                 controllerAnimation?.cancel()
@@ -9714,6 +9786,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                 }
                                 binding.playerControls.root.visibility = View.GONE
                                 if (!isTv) updateAdblockBadge()
+                                xp5ExitSeekOnly() // XtraPlus5-TV custom
                             }
                         }
                     }
@@ -9728,6 +9801,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 binding.playerControls.root.alpha = 0f
                 binding.playerControls.root.visibility = View.GONE
                 if (!isTv) updateAdblockBadge()
+                xp5ExitSeekOnly() // XtraPlus5-TV custom
             }
         }
     }
@@ -11240,6 +11314,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         expArchiveLookupJob = null
         resetFrameRateMatching()
         _binding?.playerControls?.root?.removeCallbacks(tvScrubCommitRunnable)
+        _binding?.playerControls?.root?.let { it.removeCallbacks(xp5ScrubTimeout); it.removeCallbacks(xp5SeekOnlyHide) } // XtraPlus5-TV custom
         tvScrubPosition = -1L
         tvScrubOriginPosition = -1L
         tvScrubDuration = 0L

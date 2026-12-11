@@ -29,8 +29,8 @@ android {
         applicationId = "com.mikelng.xtraplus5tv" // XtraPlus5-TV: own package, installs next to XtraPlus
         minSdk = 24
         targetSdk = 37
-        versionCode = 19103 // XtraPlus5-TV: upstream code x 100 + its own drop
-        versionName = "1.4.16-tv-ds3"
+        versionCode = 19104 // XtraPlus5-TV: upstream code x 100 + its own drop
+        versionName = "1.4.16-tv-ds4"
         val releaseNotesFile = rootProject.file("docs/release-notes.md")
         val escapedReleaseNotes = (if (releaseNotesFile.isFile) releaseNotesFile.readText(Charsets.UTF_8) else "")
             .replace("\\", "\\\\")

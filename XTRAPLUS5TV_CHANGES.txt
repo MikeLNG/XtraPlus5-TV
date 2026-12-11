@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds3)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds4)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -62,3 +62,16 @@ carry short hooks marked "XtraPlus5-TV custom".
   (Left / Right or a touchpad drag) it follows the spot being moved to. The start and end times
   keep a fixed width, the longest this video can show, so the seek bar doesn't jerk sideways.
   Live streams, live rewind and Adblock (VOD) keep their own times. custom/VodCountdown.kt.
+
+1.4.16-tv-ds4
+- Seeking on the timeline (VODs, downloads, clips and live rewind), as in Xtra5s: Left / Right
+  only move the marker (holding still speeds up, 10 s to 3 min a step); OK seeks there, Back
+  cancels, 6 s without a press cancels. Up / Down do nothing while the marker is moved; the
+  timeline losing the focus cancels (it used to seek 0.35 s after the last press).
+- Seeking from the video (Left / Right with the controls hidden): only the timeline, its times,
+  the thumbnail and the seek pill show (SeekOnlyHud: the header, the buttons, the clock and the
+  tooltip are invisible), and chat doesn't slide up. 2 s after OK / Back it all hides; any other
+  key brings the full controls. Opened the controls first: they stay as before.
+- Seek thumbnails of finished VODs: the storyboard picture at once (Twitch has one every 40-60 s
+  on long VODs), then the exact frame from XtraPlus's hidden 160p preview player replaces it
+  (a little extra data while seeking). Live (still recording) VODs keep XtraPlus's behaviour.

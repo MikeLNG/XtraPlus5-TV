@@ -1,3 +1,9 @@
+# XtraPlus5-TV 1.4.16-tv-ds4
+
+- **Seeking like Xtra5s** (VODs and live rewind): Left / Right only move the marker; OK seeks there, Back cancels, and 6 seconds without a press cancels.
+- **Less on screen while seeking**: from the video, only the timeline, its times, the thumbnail and the seek pill show; they go 2 seconds after OK / Back. Any other key brings the full controls.
+- **A thumbnail on every press** (finished VODs): the storyboard picture at once, then the exact frame a moment later.
+
 # XtraPlus5-TV 1.4.16-tv-ds3
 
 - **VOD countdown** (from Xtra5s): the end of the timeline shows "−time left in this category / length" (the time left in the video in the last category or without categories). It follows the spot you move to while scrubbing; the times keep a fixed width so the seek bar doesn't shift.
