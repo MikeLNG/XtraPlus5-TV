@@ -1535,6 +1535,8 @@
     <string name="tv_adblock_swap_plus_desc">Smooth 1080p even during ads (no 1440p). Uses Swap in multi-stream &amp; PiP.</string>
     <string name="tv_adblock_swap_plus_summary">Keeps the stream smooth and in 1080p quality during ad breaks, with no interruptions or drop to 360p (1440p not supported). Falls back to Swap in multi-stream and PiP.</string>
     <string name="tv_adblock_vod_desc">~30s delay, no ads. 1440p supported (requires VODs).</string>
+    <string name="xp5_muted_skip_button">Skip button for muted parts</string>
+    <string name="xp5_muted_skip_button_summary">In VODs, shows a Skip button while a part that is still muted plays (red on the seek bar). A short OK skips to where the sound comes back.</string>
     <string name="tv_vod_audio_recovery">Recover muted VOD audio</string>
     <string name="tv_vod_audio_recovery_summary">Attempts to restore DMCA-muted audio in VODs, live DVR rewind, and Adblock (VOD) when the original audio is still available on Twitch (not 100% guaranteed depending on the VOD). Shows green (recovered) and red (muted) ranges on the seek bar.</string>
     <string name="tv_vod_audio_recovered_toast">Muted audio recovered (~%1$d min)</string>

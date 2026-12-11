@@ -80,11 +80,11 @@ object MultiStreamSetup {
             }
             val volume = remember {
                 mutableStateListOf<Int>().apply {
-                    logins.forEachIndexed { i, login ->
+                    logins.forEach { login ->
                         add(
                             savedSetup?.choices?.get(login)?.volume
                                 ?: if (keep && prefs.contains(C.TV_MULTISTREAM_VOLUME_PREFIX + login)) prefs.getInt(C.TV_MULTISTREAM_VOLUME_PREFIX + login, 100)
-                                else if (i == 0) 100 else 50
+                                else 100
                         )
                     }
                 }

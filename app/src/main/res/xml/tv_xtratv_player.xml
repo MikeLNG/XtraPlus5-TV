@@ -101,6 +101,15 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
+    <!-- XtraPlus5-TV custom -->
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="xp5_muted_skip_button"
+        android:summary="@string/xp5_muted_skip_button_summary"
+        android:title="@string/xp5_muted_skip_button"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="tv_clips_autoplay"

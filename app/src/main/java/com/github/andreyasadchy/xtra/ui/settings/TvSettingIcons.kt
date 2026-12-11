@@ -70,6 +70,7 @@ object TvSettingIcons {
         "tv_oled_screensaver_timeout" to R.drawable.tv_ic_oled,
         "tv_oled_screensaver_dim" to R.drawable.tv_ic_oled,
         "tv_vod_audio_recovery" to R.drawable.tv_ic_volume,
+        "xp5_muted_skip_button" to R.drawable.tv_ic_volume, // XtraPlus5-TV custom
         "tv_adblock_swap_plus" to R.drawable.tv_ic_shield,
         "tv_clips_autoplay" to R.drawable.tv_ic_play,
         "tv_multistream_quality" to R.drawable.tv_ic_multistream,

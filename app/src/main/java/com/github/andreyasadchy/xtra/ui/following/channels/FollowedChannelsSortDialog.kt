@@ -64,17 +64,17 @@ class FollowedChannelsSortDialog : BottomSheetDialogFragment() {
         with(binding) {
             val args = requireArguments()
             val originalSortId = when (args.getString(SORT)) {
-                SORT_LIVE_FIRST -> R.id.live_first
                 SORT_FOLLOWED_AT -> R.id.time_followed
                 SORT_ALPHABETICALLY -> R.id.alphabetically
                 SORT_LAST_BROADCAST -> R.id.last_broadcast
-                else -> R.id.live_first
+                else -> R.id.last_broadcast // XtraPlus5-TV custom: no "Live first"
             }
             val originalOrderId = when (args.getString(ORDER)) {
                 ORDER_DESC -> R.id.newest_first
                 ORDER_ASC -> R.id.oldest_first
                 else -> R.id.newest_first
             }
+            liveFirst.visibility = View.GONE // XtraPlus5-TV custom
             appliedSortId = originalSortId
             appliedOrderId = originalOrderId
             sort.check(originalSortId)
@@ -121,7 +121,7 @@ class FollowedChannelsSortDialog : BottomSheetDialogFragment() {
                     R.id.time_followed -> SORT_FOLLOWED_AT
                     R.id.alphabetically -> SORT_ALPHABETICALLY
                     R.id.last_broadcast -> SORT_LAST_BROADCAST
-                    else -> SORT_LIVE_FIRST
+                    else -> SORT_LAST_BROADCAST // XtraPlus5-TV custom
                 },
                 sortBtn.text,
                 when (checkedOrderId) {

@@ -335,12 +335,17 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private var vodAudioToastShownSessionId: Long = -1L
 
+    // XtraPlus5-TV custom: the still-muted parts (red on the seek bar) for the "Muted · Skip" button
+    private var xp5MutedRanges: List<Pair<Long, Long>> = emptyList()
+    private var xp5MutedSkip: com.github.andreyasadchy.xtra.custom.MutedSkip? = null
+
     protected fun applyVodAudioBarRanges() {
         val bar = _binding?.playerControls?.progressBar ?: return
         val isVodLike = playbackService?.type == BasePlaybackService.VIDEO || isExperimentalVodActive()
         if (!isVodLike) {
             bar.setRecoveredSegments(emptyList())
             bar.setMutedSegments(emptyList())
+            xp5MutedRanges = emptyList() // XtraPlus5-TV custom
             return
         }
         val recState = com.github.andreyasadchy.xtra.ui.tv.TvVodAudioRecovery.activeState.value
@@ -362,6 +367,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
         bar.setRecoveredSegments(recovered)
         bar.setMutedSegments(rawMuted)
+        xp5MutedRanges = if (playbackService?.type == BasePlaybackService.VIDEO) rawMuted else emptyList() // XtraPlus5-TV custom
     }
 
     protected fun updateHlsMutedSegments(segments: List<Pair<Long, Long>>) {
@@ -998,6 +1004,18 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 onVolume = { xp5DragVolume(it) },
                 onEnd = { },
                 cancelOwn = { dragView.dispatchTouchEvent(it) },
+            )
+            // XtraPlus5-TV custom: the "Muted · Skip" button for VODs (a short OK skips)
+            xp5MutedSkip = com.github.andreyasadchy.xtra.custom.MutedSkip(
+                container = binding.playerLayout,
+                active = {
+                    _binding != null && isMaximized && !isAnimating && playbackService?.type == BasePlaybackService.VIDEO &&
+                        (!binding.playerControls.root.isVisible || hudPeek)
+                },
+                ranges = { xp5MutedRanges },
+                position = { getCurrentPosition() },
+                duration = { getTotalDuration() },
+                seek = { seek(it) },
             )
             dragView.setOnTouchListener { _, event ->
                 if (xp5HoldVolume.onTouch(event)) return@setOnTouchListener true // XtraPlus5-TV custom
@@ -6428,6 +6446,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 }
             }
             Keys.ACTION_MUTE -> togglePlayerMute()
+            com.github.andreyasadchy.xtra.custom.MutedSkip.ACTION -> xp5MutedSkip?.skip() // XtraPlus5-TV custom
             Keys.ACTION_VOLUME -> { // XtraPlus5-TV custom: the volume bar; the release of the held OK goes to it, not to the player
                 heldLongKeyCode = 0
                 showVolumeDialog()
@@ -9530,6 +9549,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 // only the D-pad center is remappable, Enter keeps opening the HUD
                 if (isTv && hudHiddenOrPeek && keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
                     val shortAction = effectiveDpadAction(Keys.centerAction(requireContext()), pipOpen)
+                        .let { if (xp5MutedSkip?.showing == true) com.github.andreyasadchy.xtra.custom.MutedSkip.ACTION else it } // XtraPlus5-TV custom
                     val longAction = effectiveDpadAction(Keys.centerLongAction(requireContext()), pipOpen)
                     if (shortAction != longAction) {
                         return handleDpadShortOrLongKey(keyCode, event, shortAction, longAction)

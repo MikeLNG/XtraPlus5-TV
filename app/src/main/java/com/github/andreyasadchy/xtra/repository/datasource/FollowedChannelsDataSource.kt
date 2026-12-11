@@ -26,6 +26,8 @@ class FollowedChannelsDataSource(
     /** TV: the channels live first (the favorites first, then by viewers), then the favorites, then the others. */
     private val liveFirst: Boolean = false,
     private val favorites: List<String> = emptyList(),
+    /** XtraPlus5-TV custom: false on the Channels tab, which no longer shows who is live (the Live tab does). */
+    private val liveStatus: Boolean = true,
 ) : PagingSource<Int, User>() {
     private var api: String? = null
     private var offset: String? = null
@@ -206,6 +208,7 @@ class FollowedChannelsDataSource(
      * When [liveFirst] is false: preserves the requested sort order (last broadcast / A-Z / followed date).
      */
     private suspend fun applyLiveStatusAndSort(sorted: List<User>): List<User> {
+        if (!liveStatus) return sorted // XtraPlus5-TV custom
         val live = if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             try {
                 graphQLRepository.loadQueryUserFollowedStreams(networkLibrary, gqlHeaders, 100, null)

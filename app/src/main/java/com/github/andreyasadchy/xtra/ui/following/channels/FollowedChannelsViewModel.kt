@@ -40,7 +40,9 @@ class FollowedChannelsViewModel(
     val sortText = MutableStateFlow<CharSequence?>(null)
 
     val sort: String
-        get() = filter.value?.sort ?: FollowedChannelsSortDialog.SORT_LIVE_FIRST
+        // XtraPlus5-TV custom: no "Live first" (the Channels tab no longer shows who is live)
+        get() = (filter.value?.sort ?: FollowedChannelsSortDialog.SORT_LAST_BROADCAST)
+            .takeUnless { it == FollowedChannelsSortDialog.SORT_LIVE_FIRST } ?: FollowedChannelsSortDialog.SORT_LAST_BROADCAST
     val order: String
         get() = filter.value?.order ?: FollowedChannelsSortDialog.ORDER_DESC
 
@@ -71,7 +73,8 @@ class FollowedChannelsViewModel(
                 helixRepository = helixRepository,
                 enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                liveFirst = sort == FollowedChannelsSortDialog.SORT_LIVE_FIRST,
+                liveFirst = false, // XtraPlus5-TV custom
+                liveStatus = false, // XtraPlus5-TV custom
                 favorites = com.github.andreyasadchy.xtra.ui.tv.TvFavorites.run {
                     load(applicationContext)
                     items.value.map { it.login }

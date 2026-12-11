@@ -1,3 +1,9 @@
+# XtraPlus5-TV 1.4.16-tv-ds2
+
+- **Skip muted parts** (VODs): while a part that's still muted plays (red on the seek bar), a "Muted · Skip" button shows at the bottom right; a short OK skips to where the sound comes back. Settings > XtraTV > Player > Skip button for muted parts.
+- **Channels tab**: no more LIVE badges (they went stale); every channel shows when it was last live. "Live first" sort removed (the Live tab shows who's live).
+- **Multi-stream setup**: every stream starts at 100%.
+
 # XtraPlus5-TV 1.4.16-tv-ds1
 
 XtraPlus 1.4.16 with Xtra5s / DankChat5-DS features (see XTRAPLUS5TV_CHANGES.txt).

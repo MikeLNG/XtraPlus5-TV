@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds1)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds2)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -40,6 +40,17 @@ carry short hooks marked "XtraPlus5-TV custom".
   OK on a group of the Home Multi-streams row):
   - Watch first (OK twice starts it as before), Sound (each at its own volume / only the
     selected stream), and for each stream Quality (Auto = XtraPlus's choice by size, or a fixed
-    one) and Volume. New multi-streams start the first stream at 100% and the others at 50%.
+    one) and Volume. New multi-streams start every stream at 100%.
   - A saved group remembers its setup; a new one can be saved as a group from here.
   - The Home row's hold menu > Watch starts a group straight away, with its saved setup.
+
+1.4.16-tv-ds2
+- VODs: "🔇 Muted · Skip 2m 10s ⏭" button (from Xtra5s) at the bottom right of the full-size
+  player while a part that is still muted plays (red on the seek bar; the green parts, whose
+  sound XtraPlus recovered, don't count). A short OK skips to where the sound comes back (hold
+  OK is still the volume); a click works too. Hidden while the controls are open.
+  Settings > XtraTV > Player > Skip button for muted parts (on by default). custom/MutedSkip.kt.
+- Channels tab (Following > Channels): no live status (the red ring, LIVE and the category /
+  viewers went stale); every channel shows its last live and when it was followed. "Live first"
+  sort removed; the default (and a saved "Live first") is Last broadcast, newest first.
+- Multi-stream setup: new multi-streams start every stream at 100%.
