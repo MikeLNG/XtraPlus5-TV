@@ -75,6 +75,12 @@ class FollowedChannelsSortDialog : BottomSheetDialogFragment() {
                 else -> R.id.newest_first
             }
             liveFirst.visibility = View.GONE // XtraPlus5-TV custom
+            // XtraPlus5-TV custom: "Favourites first" (Xtra5s), under the order
+            (order.parent as? android.widget.LinearLayout)?.let { column ->
+                com.github.andreyasadchy.xtra.custom.FavoriteChannels.addSwitch(column, column.indexOfChild(order) + 1) {
+                    (parentFragment as? FollowedChannelsFragment)?.xp5Reload()
+                }
+            }
             appliedSortId = originalSortId
             appliedOrderId = originalOrderId
             sort.check(originalSortId)

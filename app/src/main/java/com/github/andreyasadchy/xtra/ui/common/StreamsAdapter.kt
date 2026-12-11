@@ -126,7 +126,9 @@ class StreamsAdapter(
                     item.channelName
                 }
                 val isTv = context.resources.getBoolean(com.github.andreyasadchy.xtra.R.bool.isTv)
-                if (com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.channelLogin)) {
+                // XtraPlus5-TV custom: on TV the gold ring and star on the picture (Xtra5s) instead of "★" before the name
+                if (isTv) com.github.andreyasadchy.xtra.custom.FavoriteBadge.show(binding.userImage, com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.channelLogin))
+                if (!isTv && com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.channelLogin)) {
                     base = android.text.SpannableStringBuilder("★ ").apply {
                         setSpan(android.text.style.ForegroundColorSpan(0xFFFACC15.toInt()), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         append(base)

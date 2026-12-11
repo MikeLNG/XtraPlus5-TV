@@ -57,7 +57,9 @@ class FollowedChannelsAdapter(
                 val live = item.liveViewers != null
                 userRing.visibility = if (live) View.VISIBLE else View.INVISIBLE
                 liveBadge.visibility = if (live) View.VISIBLE else View.GONE
-                favoriteStar.visibility = if (com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) View.VISIBLE else View.GONE
+                // XtraPlus5-TV custom: the gold ring and star of Xtra5s instead of the small accent star
+                favoriteStar.visibility = View.GONE
+                com.github.andreyasadchy.xtra.custom.FavoriteBadge.show(userImage, com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login))
                 localIcon?.visibility = if (item.localFollow && !item.accountFollow) View.VISIBLE else View.GONE
                 accountText.visibility = View.GONE
                 localText.visibility = View.GONE

@@ -1,3 +1,8 @@
+# XtraPlus5-TV 1.4.16-tv-ds6
+
+- **Favourites first** (Following > Channels, as in Xtra5s): a switch in the sort panel, on by default. Your starred channels go at the top, both groups in the chosen sort.
+- **Gold ring and star** (as in Xtra5s): a favourite's picture gets a gold ring and a gold star on the Channels tab, channel search and the live stream cards.
+
 # XtraPlus5-TV 1.4.16-tv-ds5
 
 - **Back goes back**: Back from a channel returns to the Following tab you came from (e.g. Channels), not Live.

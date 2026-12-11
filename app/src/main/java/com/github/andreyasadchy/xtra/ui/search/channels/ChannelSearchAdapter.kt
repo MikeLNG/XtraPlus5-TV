@@ -103,7 +103,8 @@ class ChannelSearchAdapter(
                     val live = item.isLive == true || item.liveViewers != null
                     userRing.visibility = if (live) View.VISIBLE else View.INVISIBLE
                     liveBadge.visibility = if (live) View.VISIBLE else View.GONE
-                    favoriteStar.visibility = if (com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) View.VISIBLE else View.GONE
+                    favoriteStar.visibility = if (!isTv && com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) View.VISIBLE else View.GONE
+                    if (isTv) com.github.andreyasadchy.xtra.custom.FavoriteBadge.show(userImage, com.github.andreyasadchy.xtra.ui.tv.TvFavorites.isFavorite(item.login)) // XtraPlus5-TV custom
                     typeText.visibility = View.GONE
                     item.name?.let { userName.text = it }
                     if (isTv) {

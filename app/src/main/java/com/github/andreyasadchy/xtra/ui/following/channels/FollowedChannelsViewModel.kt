@@ -51,34 +51,43 @@ class FollowedChannelsViewModel(
         Pager(
             PagingConfig(pageSize = 15, prefetchDistance = 5, initialLoadSize = 15)
         ) {
-            FollowedChannelsDataSource(
-                userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
+            com.github.andreyasadchy.xtra.custom.FavoriteChannels.wrap( // XtraPlus5-TV custom: favourites first
+                applicationContext,
+                FollowedChannelsDataSource(
+                    userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
+                    sort = when (sort) {
+                        FollowedChannelsSortDialog.SORT_FOLLOWED_AT -> "created_at"
+                        FollowedChannelsSortDialog.SORT_ALPHABETICALLY -> "login"
+                        FollowedChannelsSortDialog.SORT_LAST_BROADCAST -> "last_broadcast"
+                        else -> "last_broadcast"
+                    },
+                    order = when (order) {
+                        FollowedChannelsSortDialog.ORDER_DESC -> "desc"
+                        FollowedChannelsSortDialog.ORDER_ASC -> "asc"
+                        else -> "desc"
+                    },
+                    localChannelFollowsRepository = localChannelFollowsRepository,
+                    offlineVideosRepository = offlineVideosRepository,
+                    bookmarksRepository = bookmarksRepository,
+                    gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
+                    graphQLRepository = graphQLRepository,
+                    helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
+                    helixRepository = helixRepository,
+                    enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+                    networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                    liveFirst = false, // XtraPlus5-TV custom
+                    liveStatus = false, // XtraPlus5-TV custom
+                    favorites = com.github.andreyasadchy.xtra.ui.tv.TvFavorites.run {
+                        load(applicationContext)
+                        items.value.map { it.login }
+                    },
+                ),
                 sort = when (sort) {
                     FollowedChannelsSortDialog.SORT_FOLLOWED_AT -> "created_at"
                     FollowedChannelsSortDialog.SORT_ALPHABETICALLY -> "login"
-                    FollowedChannelsSortDialog.SORT_LAST_BROADCAST -> "last_broadcast"
                     else -> "last_broadcast"
                 },
-                order = when (order) {
-                    FollowedChannelsSortDialog.ORDER_DESC -> "desc"
-                    FollowedChannelsSortDialog.ORDER_ASC -> "asc"
-                    else -> "desc"
-                },
-                localChannelFollowsRepository = localChannelFollowsRepository,
-                offlineVideosRepository = offlineVideosRepository,
-                bookmarksRepository = bookmarksRepository,
-                gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
-                graphQLRepository = graphQLRepository,
-                helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
-                helixRepository = helixRepository,
-                enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                liveFirst = false, // XtraPlus5-TV custom
-                liveStatus = false, // XtraPlus5-TV custom
-                favorites = com.github.andreyasadchy.xtra.ui.tv.TvFavorites.run {
-                    load(applicationContext)
-                    items.value.map { it.login }
-                },
+                order = if (order == FollowedChannelsSortDialog.ORDER_ASC) "asc" else "desc",
             )
         }.flow
     }.cachedIn(viewModelScope)

@@ -34,4 +34,7 @@
     <item name="tvPipOfflineOverlay" type="id" />
     <!-- XtraPlus5-TV custom: VodCountdown (the length the time labels are sized for) -->
     <item name="xp5_vod_countdown" type="id" />
+    <!-- XtraPlus5-TV custom: FavoriteBadge (the gold ring and star of a favourite) -->
+    <item name="xp5_favorite_ring" type="id" />
+    <item name="xp5_favorite_star" type="id" />
 </resources>

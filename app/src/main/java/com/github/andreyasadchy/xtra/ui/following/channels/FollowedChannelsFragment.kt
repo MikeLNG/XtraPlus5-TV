@@ -150,6 +150,11 @@ class FollowedChannelsFragment : PagedListFragment(), Scrollable, Sortable, Foll
         }
     }
 
+    /** XtraPlus5-TV custom: "Favourites first" switched in the sort panel. */
+    fun xp5Reload() {
+        if (::pagingAdapter.isInitialized) pagingAdapter.refresh()
+    }
+
     override fun scrollToTop() {
         binding.recyclerView.scrollToPosition(0)
     }

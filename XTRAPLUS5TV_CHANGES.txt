@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds5)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds6)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -87,3 +87,13 @@ carry short hooks marked "XtraPlus5-TV custom".
   unchanged.
 - Unchanged: Back from a VOD / live stream goes to the mini player; Back on a channel's Videos tab
   goes to its main tab first.
+
+1.4.16-tv-ds6
+- "Favourites first" on Following > Channels (from Xtra5s; custom/FavoriteChannels.kt): a switch
+  under the order in the sort panel, saved, on by default. When on, every followed channel loads
+  at once, XtraPlus's favourites (starred channels) are grouped at the top, and both groups use the
+  sort and order picked. Starring / unstarring reloads the list, so it regroups straight away.
+- Favourites' gold ring and star (from Xtra5s; custom/FavoriteBadge.kt): a gold ring around the
+  profile picture and a gold star centred at its bottom, hanging slightly below, on the TV cards of
+  Following > Channels, channel search results and the live stream cards. Replaces the small
+  accent-coloured star (channels) and the "★" before the name (live cards). Home keeps its gold ★.
