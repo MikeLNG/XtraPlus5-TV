@@ -58,6 +58,9 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     /** A tab shown alone (asked from the side menu, not among the tabs of the screen), kept when the screen comes back. */
     private var standaloneTab: String? = null
 
+    /** XtraPlus5-TV custom: the tab shown when the screen went away (Back to it shows the same tab, not Live). */
+    private var xp5LastTabKey: String? = null
+
     private fun isTv(): Boolean = context?.resources?.getBoolean(R.bool.isTv) == true
 
     private fun tabTitle(key: String?): String = when (key) {
@@ -405,7 +408,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 }
             })
             viewPager.reduceDragSensitivity()
-            val targetKey = requested ?: if (firstLaunch || wasClearStandalone) defaultTabKey else null
+            val targetKey = requested ?: if (firstLaunch || wasClearStandalone) defaultTabKey else xp5LastTabKey // XtraPlus5-TV custom: was null (= Live)
             if (isTv()) {
                 val allPagerTabs = computeAvailableTvPagerTabs(enabledTabs, showVideosTab)
                 bindTvPagerAndHeader(allPagerTabs, headerTabs, targetKey)
@@ -420,6 +423,8 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
                 firstLaunch = false
             } else if (firstLaunch) {
                 firstLaunch = false
+            } else if (targetKey != null) {
+                pendingTab = pagerTabs.indexOf(targetKey) // XtraPlus5-TV custom: back on the tab it was on
             }
             ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -468,7 +473,9 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             if (isTv()) {
                 val wantedPagerTabs = computeAvailableTvPagerTabs(enabledTabsList, showVideosTab)
                 if (pagerTabs != wantedPagerTabs) {
-                    bindTvPagerAndHeader(wantedPagerTabs, enabledTabsList, defaultTabKey)
+                    // XtraPlus5-TV custom: keep the tab shown (was: back to the default tab)
+                    val keep = pagerTabs.getOrNull(binding.viewPager.currentItem)?.takeIf { it in wantedPagerTabs } ?: defaultTabKey
+                    bindTvPagerAndHeader(wantedPagerTabs, enabledTabsList, keep)
                 } else if (shownTabs != enabledTabsList) {
                     val activeKey = pagerTabs.getOrNull(binding.viewPager.currentItem)?.takeIf { it in enabledTabsList } ?: defaultTabKey
                     val targetIdx = pagerTabs.indexOf(activeKey).takeIf { it >= 0 } ?: 0
@@ -490,6 +497,7 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
     }
 
     override fun onDestroyView() {
+        _binding?.let { xp5LastTabKey = standaloneTab ?: pagerTabs.getOrNull(it.viewPager.currentItem) } // XtraPlus5-TV custom
         tabMediator?.detach()
         tabMediator = null
         super.onDestroyView()

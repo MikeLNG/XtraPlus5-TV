@@ -403,7 +403,7 @@ class MainActivity : AppCompatActivity() {
                                         v.postDelayed(this, 320L)
                                         return
                                     }
-                                    refreshStaleStreamLists(v, 20_000L)
+                                    refreshStaleStreamLists(v, com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
                                 }
                             }
                             v.postDelayed(refreshAction, 160L)
@@ -1017,7 +1017,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         if (!isTvPlayerOverContent()) {
-            refreshVisibleScreensIfStale(60_000L)
+            refreshVisibleScreensIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
         }
         // back from the settings "Install unknown apps" (also when the TV closed the app meanwhile): the update downloads
         UpdateInstallHelper.takePendingUpdate(this)?.let { startUpdateDownload(it) }
@@ -2329,6 +2329,11 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             })
+            if (!hoverSwitch) {
+                // XtraPlus5-TV custom: a section opened from the side menu still loads again when older than 20 s
+                // (coming back to a screen now waits for 5 minutes, see ReturnRefresh)
+                binding.root.postDelayed({ refreshVisibleScreensIfStale(20_000L) }, 400L)
+            }
             true
         } catch (e: IllegalArgumentException) {
             false
@@ -3551,7 +3556,7 @@ class MainActivity : AppCompatActivity() {
                 tvMultiStreamShown = false
                 if (playerFragment == null) {
                     setMainContentFocusable(true)
-                    refreshVisibleScreensIfStale(60_000L)
+                    refreshVisibleScreensIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
                 }
             }
         }
@@ -3563,7 +3568,7 @@ class MainActivity : AppCompatActivity() {
     /** Called when the player transitions from full screen to mini-player over the browsing screens. */
     fun onPlayerMinimized() {
         if (!tvMultiStreamShown) {
-            refreshVisibleScreensIfStale(60_000L)
+            refreshVisibleScreensIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
         }
     }
 
@@ -3691,7 +3696,7 @@ class MainActivity : AppCompatActivity() {
         tvMultiStreamShown = false
         setMainContentFocusable(true)
         if (playerFragment == null) {
-            refreshVisibleScreensIfStale(60_000L)
+            refreshVisibleScreensIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
         }
     }
 
@@ -4497,7 +4502,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.isPlayerOpened = false
         updateCastMiniController()
         if (!tvMultiStreamShown) {
-            refreshVisibleScreensIfStale(60_000L)
+            refreshVisibleScreensIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
             setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build())

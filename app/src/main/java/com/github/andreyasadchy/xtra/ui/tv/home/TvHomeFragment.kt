@@ -768,7 +768,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                     view?.postDelayed(this, 320L)
                     return
                 }
-                viewModel.load(force = false, maxAgeMs = 20_000L)
+                viewModel.load(force = false, maxAgeMs = com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
             }
         }, delayMs)
     }

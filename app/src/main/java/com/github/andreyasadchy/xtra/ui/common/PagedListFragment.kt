@@ -160,7 +160,7 @@ abstract class PagedListFragment : BaseNetworkFragment(), IntegrityDialog.Listen
                     view?.postDelayed(this, 320L)
                     return
                 }
-                refreshIfStale(20_000L)
+                refreshIfStale(com.github.andreyasadchy.xtra.custom.ReturnRefresh.MAX_AGE_MS) // XtraPlus5-TV custom: coming back, only when old
             }
         }, delayMs)
     }

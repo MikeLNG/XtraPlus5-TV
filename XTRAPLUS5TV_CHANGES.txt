@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds4)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds5)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -75,3 +75,15 @@ carry short hooks marked "XtraPlus5-TV custom".
 - Seek thumbnails of finished VODs: the storyboard picture at once (Twitch has one every 40-60 s
   on long VODs), then the exact frame from XtraPlus's hidden 160p preview player replaces it
   (a little extra data while seeking). Live (still recording) VODs keep XtraPlus's behaviour.
+
+1.4.16-tv-ds5
+- Back from a channel (or anything opened from a Following tab) returns to that tab, e.g.
+  Channels; XtraPlus rebuilt the Following screen on its default tab (Live). FollowPagerFragment
+  remembers the tab it was on.
+- Coming back to a list only reloads it when it's more than 5 minutes old (custom/ReturnRefresh):
+  Back to a screen, the player shrunk to the mini player or closed, a multi-stream closed, the app
+  opened again, Home shown again. XtraPlus reloaded anything older than 20-60 s. Opening a section
+  from the side menu still reloads anything older than 20 s; the refresh after 2 minutes idle is
+  unchanged.
+- Unchanged: Back from a VOD / live stream goes to the mini player; Back on a channel's Videos tab
+  goes to its main tab first.

@@ -1,3 +1,8 @@
+# XtraPlus5-TV 1.4.16-tv-ds5
+
+- **Back goes back**: Back from a channel returns to the Following tab you came from (e.g. Channels), not Live.
+- **No refresh on the way back**: coming back to a list (Back from a channel, the player shrunk to the mini player or closed, a multi-stream closed, the app reopened) only reloads it when it's more than 5 minutes old. Opening a section from the side menu still loads it fresh.
+
 # XtraPlus5-TV 1.4.16-tv-ds4
 
 - **Seeking like Xtra5s** (VODs and live rewind): Left / Right only move the marker; OK seeks there, Back cancels, and 6 seconds without a press cancels.
