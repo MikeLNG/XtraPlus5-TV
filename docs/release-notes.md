@@ -1,3 +1,7 @@
+# XtraPlus5-TV 1.4.16-tv-ds7
+
+- **VOD remote shortcuts** (as in Xtra5s), with the controls hidden in a VOD or download: **Up** holds the seek bar where the video is (Left / Right move, OK seeks, Back cancels); **Down** opens the categories. Your own Up / Down actions in the remote settings still win; clips and live streams are unchanged.
+
 # XtraPlus5-TV 1.4.16-tv-ds6
 
 - **Favourites first** (Following > Channels, as in Xtra5s): a switch in the sort panel, on by default. Your starred channels go at the top, both groups in the chosen sort.

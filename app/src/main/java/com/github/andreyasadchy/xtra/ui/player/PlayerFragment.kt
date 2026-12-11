@@ -404,6 +404,45 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
+    // XtraPlus5-TV custom (from Xtra5s): with the controls hidden in a VOD or download, Up holds the seek bar and
+    // Down opens the categories, unless Up / Down have an action of their own in the remote settings
+    private val XP5_ACTION_HOLD_SEEK = "xp5_hold_seek"
+    private val XP5_ACTION_CHAPTERS = "xp5_chapters"
+
+    private fun xp5VodShortcuts(): Boolean {
+        val type = playbackService?.type
+        return isTv && isMaximized && (type == BasePlaybackService.VIDEO || type == BasePlaybackService.OFFLINE_VIDEO) &&
+            !isTvLiveTimeline() && !isExperimentalVodActive() && (getTotalDuration() ?: 0L) > 0L
+    }
+
+    /** Up: the timeline only, the marker held where the video is (Left / Right move it, OK seeks, Back cancels). */
+    private fun xp5StartHeldScrub() {
+        val b = _binding ?: return
+        val duration = getTotalDuration()?.takeIf { it > 0L } ?: return
+        if (tvScrubPosition >= 0L) return
+        hudOpenedByUser = true
+        xp5EnterSeekOnly()
+        val controls = b.playerControls
+        controls.progressBar.isFocusable = true
+        controls.progressBar.requestFocus()
+        val start = (getCurrentPosition() ?: 0L).coerceIn(0L, duration)
+        controls.root.removeCallbacks(tvScrubCommitRunnable)
+        controls.root.removeCallbacks(xp5ScrubTimeout)
+        controls.root.removeCallbacks(controllerHideAction)
+        tvScrubOriginPosition = start
+        tvScrubPosition = start
+        tvScrubDuration = duration
+        controls.progressBar.isPressed = true
+        controls.progressBar.setDuration(duration)
+        controls.progressBar.setPosition(start)
+        controls.position.text = DateUtils.formatElapsedTime(start / 1000)
+        xp5VodEndText(start, duration)?.let { controls.duration.text = it }
+        (seekPreview ?: createSeekPreview()).apply {
+            setStartEpochMs(resolveSeekStartEpochMs())
+        }.show(position = start, duration = duration, deltaMs = 0L, targetLabel = null)
+        controls.root.postDelayed(xp5ScrubTimeout, 6_000L)
+    }
+
     /** A live timeline: XtraPlus's own label widths. */
     protected fun xp5ClearVodWidths() {
         val controls = _binding?.playerControls ?: return
@@ -6544,6 +6583,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
             Keys.ACTION_MUTE -> togglePlayerMute()
             com.github.andreyasadchy.xtra.custom.MutedSkip.ACTION -> xp5MutedSkip?.skip() // XtraPlus5-TV custom
+            XP5_ACTION_HOLD_SEEK -> xp5StartHeldScrub() // XtraPlus5-TV custom
+            XP5_ACTION_CHAPTERS -> showVodGames() // XtraPlus5-TV custom
             Keys.ACTION_VOLUME -> { // XtraPlus5-TV custom: the volume bar; the release of the held OK goes to it, not to the player
                 heldLongKeyCode = 0
                 showVolumeDialog()
@@ -9610,6 +9651,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (isTv && hudHiddenOrPeek) {
                     val shortAction = effectiveDpadAction(Keys.upAction(requireContext()), pipOpen)
+                        .let { if (it == Keys.ACTION_DEFAULT && xp5VodShortcuts()) XP5_ACTION_HOLD_SEEK else it } // XtraPlus5-TV custom: Up seeks (VODs)
                     val longAction = effectiveDpadAction(Keys.upLongAction(requireContext()), pipOpen)
                     if (longAction != Keys.ACTION_DEFAULT && shortAction != longAction) {
                         return handleDpadShortOrLongKey(keyCode, event, shortAction, longAction)
@@ -9629,6 +9671,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (isTv && hudHiddenOrPeek) {
                     val shortAction = effectiveDpadAction(Keys.downAction(requireContext()), pipOpen)
+                        .let { if (it == Keys.ACTION_DEFAULT && xp5VodShortcuts() && !viewModel.gamesList.value.isNullOrEmpty()) XP5_ACTION_CHAPTERS else it } // XtraPlus5-TV custom: Down = categories (VODs)
                     val longAction = effectiveDpadAction(Keys.downLongAction(requireContext()), pipOpen)
                     if (shortAction != longAction) {
                         return handleDpadShortOrLongKey(keyCode, event, shortAction, longAction)

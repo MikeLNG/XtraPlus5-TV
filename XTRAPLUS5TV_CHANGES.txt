@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds6)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds7)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -97,3 +97,10 @@ carry short hooks marked "XtraPlus5-TV custom".
   profile picture and a gold star centred at its bottom, hanging slightly below, on the TV cards of
   Following > Channels, channel search results and the live stream cards. Replaces the small
   accent-coloured star (channels) and the "★" before the name (live cards). Home keeps its gold ★.
+
+1.4.16-tv-ds7
+- VOD remote shortcuts (from Xtra5s), controls hidden, VODs and downloads (not clips, live
+  streams, live rewind or Adblock (VOD)): Up shows the timeline only with the marker held where
+  the video is (then as ds4: Left / Right move it, OK seeks, Back cancels, 6 s idle cancels);
+  Down opens XtraPlus's categories panel when the VOD has categories (else the controls, as
+  before). Only while Up / Down are on "Default" in the remote settings: an action set there wins.
