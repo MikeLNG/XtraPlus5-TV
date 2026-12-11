@@ -339,6 +339,30 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private var xp5MutedRanges: List<Pair<Long, Long>> = emptyList()
     private var xp5MutedSkip: com.github.andreyasadchy.xtra.custom.MutedSkip? = null
 
+    // XtraPlus5-TV custom: the VOD countdown at the end of the timeline ("−time left in this category / length")
+    private var xp5ChapterStarts: List<Long> = emptyList()
+
+    /** The end time for a VOD, download or clip at [positionMs]; null where XtraPlus's own time stays. */
+    protected fun xp5VodEndText(positionMs: Long, totalMs: Long): String? {
+        val controls = _binding?.playerControls ?: return null
+        val type = playbackService?.type
+        if (totalMs <= 0L || isTvLiveTimeline() || isExperimentalVodActive() ||
+            (type != BasePlaybackService.VIDEO && type != BasePlaybackService.OFFLINE_VIDEO && type != BasePlaybackService.CLIP)
+        ) {
+            com.github.andreyasadchy.xtra.custom.VodCountdown.clearWidths(controls.position, controls.duration)
+            return null
+        }
+        com.github.andreyasadchy.xtra.custom.VodCountdown.fixWidths(controls.position, controls.duration, totalMs)
+        val chapters = if (type == BasePlaybackService.CLIP) emptyList() else xp5ChapterStarts
+        return com.github.andreyasadchy.xtra.custom.VodCountdown.text(positionMs, totalMs, chapters)
+    }
+
+    /** A live timeline: XtraPlus's own label widths. */
+    protected fun xp5ClearVodWidths() {
+        val controls = _binding?.playerControls ?: return
+        com.github.andreyasadchy.xtra.custom.VodCountdown.clearWidths(controls.position, controls.duration)
+    }
+
     protected fun applyVodAudioBarRanges() {
         val bar = _binding?.playerControls?.progressBar ?: return
         val isVodLike = playbackService?.type == BasePlaybackService.VIDEO || isExperimentalVodActive()
@@ -1303,11 +1327,13 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     object : TimeBar.OnScrubListener {
                         override fun onScrubStart(timeBar: TimeBar, position: Long) {
                             binding.playerControls.position.text = DateUtils.formatElapsedTime(position / 1000)
+                            xp5VodEndText(position, getTotalDuration() ?: 0L)?.let { binding.playerControls.duration.text = it } // XtraPlus5-TV custom
                             binding.playerControls.root.removeCallbacks(controllerHideAction)
                         }
 
                         override fun onScrubMove(timeBar: TimeBar, position: Long) {
                             binding.playerControls.position.text = DateUtils.formatElapsedTime(position / 1000)
+                            xp5VodEndText(position, getTotalDuration() ?: 0L)?.let { binding.playerControls.duration.text = it } // XtraPlus5-TV custom
                         }
 
                         override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
@@ -1792,6 +1818,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                 }
                 progressBar.setAdGroupTimesMs(null, null, 0)
+                xp5ChapterStarts = emptyList() // XtraPlus5-TV custom
                 hlsMutedSegments = emptyList()
                 progressBar.setMutedSegments(emptyList())
                 progressBar.setRecoveredSegments(emptyList())
@@ -1852,6 +1879,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                             if (markers.isNotEmpty()) {
                                                 progressBar.setAdGroupTimesMs(markers, BooleanArray(markers.size), markers.size)
                                             }
+                                            xp5ChapterStarts = markers.toList() // XtraPlus5-TV custom
                                             seekPreview?.setChapters(list)
                                         }
                                         if (requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true)) {
@@ -3723,6 +3751,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     val isAtExpLiveEdge = expVod && tvScrubPosition >= duration - 8_000L
                     val targetLabel = if (isAtExpLiveEdge) getString(R.string.tv_live) else null
                     position.text = targetLabel ?: DateUtils.formatElapsedTime(tvScrubPosition / 1000)
+                    if (!isLive && !expVod) xp5VodEndText(tvScrubPosition, duration)?.let { binding.playerControls.duration.text = it } // XtraPlus5-TV custom
                     val originPos = if (tvScrubOriginPosition >= 0L) tvScrubOriginPosition else tvScrubPosition
                     (seekPreview ?: createSeekPreview()).apply {
                         setStartEpochMs(resolveSeekStartEpochMs())

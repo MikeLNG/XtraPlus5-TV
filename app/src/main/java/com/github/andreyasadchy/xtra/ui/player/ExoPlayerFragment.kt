@@ -749,6 +749,7 @@ class ExoPlayerFragment : PlayerFragment() {
             return
         }
         if (isTvLiveTimeline()) {
+            xp5ClearVodWidths() // XtraPlus5-TV custom
             updateTvLiveTimeline()
             with(binding.playerControls) {
                 root.removeCallbacks(updateProgressAction)
@@ -772,7 +773,7 @@ class ExoPlayerFragment : PlayerFragment() {
                 val totalDuration = getTotalDuration()?.takeIf { it > 0 }
                 totalDuration?.let { maxOf(it, currentPosition) }?.let {
                     progressBar.setDuration(it)
-                    duration.text = DateUtils.formatElapsedTime(it / 1000)
+                    duration.text = xp5VodEndText(currentPosition, it) ?: DateUtils.formatElapsedTime(it / 1000) // XtraPlus5-TV custom: the countdown
                 }
                 position.text = DateUtils.formatElapsedTime(currentPosition / 1000)
                 progressBar.setPosition(currentPosition)

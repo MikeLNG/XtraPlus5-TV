@@ -1,3 +1,7 @@
+# XtraPlus5-TV 1.4.16-tv-ds3
+
+- **VOD countdown** (from Xtra5s): the end of the timeline shows "−time left in this category / length" (the time left in the video in the last category or without categories). It follows the spot you move to while scrubbing; the times keep a fixed width so the seek bar doesn't shift.
+
 # XtraPlus5-TV 1.4.16-tv-ds2
 
 - **Skip muted parts** (VODs): while a part that's still muted plays (red on the seek bar), a "Muted · Skip" button shows at the bottom right; a short OK skips to where the sound comes back. Settings > XtraTV > Player > Skip button for muted parts.

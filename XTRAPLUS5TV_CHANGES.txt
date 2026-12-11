@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds2)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds3)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -54,3 +54,11 @@ carry short hooks marked "XtraPlus5-TV custom".
   viewers went stale); every channel shows its last live and when it was followed. "Live first"
   sort removed; the default (and a saved "Live first") is Last broadcast, newest first.
 - Multi-stream setup: new multi-streams start every stream at 100%.
+
+1.4.16-tv-ds3
+- VOD countdown (from Xtra5s): the end time of the timeline of VODs, downloads and clips is
+  "−time left in the current category / length" (categories are XtraPlus's chapters, the markers
+  on the seek bar; in the last one or without any, the time left in the video). While scrubbing
+  (Left / Right or a touchpad drag) it follows the spot being moved to. The start and end times
+  keep a fixed width, the longest this video can show, so the seek bar doesn't jerk sideways.
+  Live streams, live rewind and Adblock (VOD) keep their own times. custom/VodCountdown.kt.

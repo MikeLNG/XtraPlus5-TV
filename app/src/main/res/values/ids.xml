@@ -32,4 +32,6 @@
     <item name="tvCardDefaultBg" type="id" />
     <item name="tvCardSurfaceKey" type="id" />
     <item name="tvPipOfflineOverlay" type="id" />
+    <!-- XtraPlus5-TV custom: VodCountdown (the length the time labels are sized for) -->
+    <item name="xp5_vod_countdown" type="id" />
 </resources>
