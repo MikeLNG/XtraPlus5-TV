@@ -1642,6 +1642,9 @@ class MainActivity : AppCompatActivity() {
         if (isTv && !dispatchingPlayerKey && tvPip.onKey(event)) {
             return true
         }
+        if (isTv && (playerFragment as? PlayerFragment)?.xp5OnEarlyKey(event, blocked = tvMultiStreamShown || isTvMenuShown) == true) {
+            return true // XtraPlus5-TV custom: muted skip / VOD Up-Down shortcuts, whatever has the focus
+        }
         if (isTv && !tvMultiStreamShown && event.action == KeyEvent.ACTION_DOWN && event.keyCode != KeyEvent.KEYCODE_BACK &&
             (event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
                 event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||

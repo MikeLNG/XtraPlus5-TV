@@ -1,3 +1,9 @@
+# XtraPlus5-TV 1.4.16-tv-ds8
+
+- **Fixed: OK on "Muted · Skip"** now skips (also with remotes whose OK sends Enter).
+- **Fixed: VOD Up / Down shortcuts**: the remote keys are now caught before anything else can take them, as in Xtra5s.
+- **Percentage seek** (as in Xtra5s): after Up holds the seek bar, Left / Right move the marker 5% of the video per press; hold to keep moving. Plain Left / Right from the video keep their 10 s steps.
+
 # XtraPlus5-TV 1.4.16-tv-ds7
 
 - **VOD remote shortcuts** (as in Xtra5s), with the controls hidden in a VOD or download: **Up** holds the seek bar where the video is (Left / Right move, OK seeks, Back cancels); **Down** opens the categories. Your own Up / Down actions in the remote settings still win; clips and live streams are unchanged.

@@ -1,4 +1,4 @@
-XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds7)
+XtraPlus5-TV - changes on top of XtraPlus (version 1.4.16-tv-ds8)
 XtraPlus 1.4.16 (razeNFR/XtraPlus) with Xtra5s / DankChat5-DS features for the TV.
 Custom code lives in app/src/main/java/com/github/andreyasadchy/xtra/custom/; upstream files only
 carry short hooks marked "XtraPlus5-TV custom".
@@ -104,3 +104,13 @@ carry short hooks marked "XtraPlus5-TV custom".
   the video is (then as ds4: Left / Right move it, OK seeks, Back cancels, 6 s idle cancels);
   Down opens XtraPlus's categories panel when the VOD has categories (else the controls, as
   before). Only while Up / Down are on "Default" in the remote settings: an action set there wins.
+
+1.4.16-tv-ds8
+- OK on "Muted · Skip" and the VOD Up / Down shortcuts are taken in MainActivity.dispatchKeyEvent
+  (PlayerFragment.xp5OnEarlyKey, like Xtra5s's TvShortcuts hook) instead of waiting for the player
+  view's own key listener, so the focus being elsewhere can't swallow them. Enter / numpad Enter
+  count as OK for the skip. A key taken on its press keeps going there until released (hold OK
+  still opens the volume bar). Not while the TV menu or multi-stream is up, or the chat has focus.
+- Percentage seek (from Xtra5s): with the seek bar held by Up, Left / Right move the marker 5 % of
+  the video's length; held, it repeats after 0.4 s and then every 0.15 s. Left / Right straight
+  from the video keep XtraPlus's 10 s (accelerating) steps.

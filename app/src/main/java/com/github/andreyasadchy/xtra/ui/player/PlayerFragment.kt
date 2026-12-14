@@ -415,6 +415,49 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             !isTvLiveTimeline() && !isExperimentalVodActive() && (getTotalDuration() ?: 0L) > 0L
     }
 
+    /**
+     * XtraPlus5-TV custom: OK (while "Muted · Skip" shows) and the VOD Up / Down shortcuts, caught by MainActivity as
+     * the key comes in (as Xtra5s does), so they work wherever the focus is. A key taken on its press keeps coming
+     * here until it's released. [blocked]: the TV menu or multi-stream is up.
+     */
+    private var xp5EarlyKey = 0
+
+    fun xp5OnEarlyKey(event: KeyEvent, blocked: Boolean): Boolean {
+        val code = event.keyCode
+        val isOk = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER
+        if (!isOk && code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_DOWN) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            xp5EarlyKey = 0
+            if (blocked || !xp5EarlyKeyApplies(code, isOk)) return false
+            xp5EarlyKey = code
+        }
+        if (xp5EarlyKey != code) return false
+        if (event.action == KeyEvent.ACTION_UP || event.isCanceled) xp5EarlyKey = 0
+        if (_binding != null) onPlayerKey(if (isOk) KeyEvent.KEYCODE_DPAD_CENTER else code, event)
+        return true
+    }
+
+    private fun xp5EarlyKeyApplies(code: Int, isOk: Boolean): Boolean {
+        val b = _binding ?: return false
+        val ctx = context ?: return false
+        if (!isTv || !isMaximized || isAnimating || isRemoving || !useController || tvStreamEndNextTarget != null) return false
+        if (b.playerControls.root.isVisible && !hudPeek) return false
+        if (b.chatLayout.hasFocus()) return false
+        val Keys = com.github.andreyasadchy.xtra.ui.tv.TvRemoteKeys
+        val pipOpen = (activity as? MainActivity)?.isTvPipOpen() == true
+        return when {
+            isOk -> xp5MutedSkip?.showing == true
+            code == KeyEvent.KEYCODE_DPAD_UP -> effectiveDpadAction(Keys.upAction(ctx), pipOpen) == Keys.ACTION_DEFAULT && xp5VodShortcuts()
+            else -> effectiveDpadAction(Keys.downAction(ctx), pipOpen) == Keys.ACTION_DEFAULT && xp5VodShortcuts() &&
+                !viewModel.gamesList.value.isNullOrEmpty()
+        }
+    }
+
+    /** Up held the seek bar: Left / Right move the marker by 5 % of the video (held: after 0.4 s, every 0.15 s). */
+    private var xp5PercentScrub = false
+    private var xp5PercentStepAt = 0L
+    private var xp5PercentStepWait = 0L
+
     /** Up: the timeline only, the marker held where the video is (Left / Right move it, OK seeks, Back cancels). */
     private fun xp5StartHeldScrub() {
         val b = _binding ?: return
@@ -432,6 +475,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         tvScrubOriginPosition = start
         tvScrubPosition = start
         tvScrubDuration = duration
+        xp5PercentScrub = true
         controls.progressBar.isPressed = true
         controls.progressBar.setDuration(duration)
         controls.progressBar.setPosition(start)
@@ -3834,8 +3878,22 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         tvScrubOriginPosition = initialPos
                         tvScrubPosition = initialPos
                         progressBar.isPressed = true
+                        xp5PercentScrub = false // XtraPlus5-TV custom
                     }
                     tvScrubDuration = duration
+                    // XtraPlus5-TV custom: held by Up, 5 % steps at Xtra5s's pace
+                    val xp5Percent = xp5PercentScrub && !isLive
+                    if (xp5Percent) {
+                        if (event.repeatCount == 0) {
+                            xp5PercentStepAt = event.eventTime
+                            xp5PercentStepWait = 400L
+                        } else if (event.eventTime - xp5PercentStepAt < xp5PercentStepWait) {
+                            return true
+                        } else {
+                            xp5PercentStepAt = event.eventTime
+                            xp5PercentStepWait = 150L
+                        }
+                    }
                     val stepCap = maxOf(30_000L, duration / 30L)
                     val step = when {
                         event.repeatCount == 0 -> 10_000L
@@ -3847,7 +3905,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }.coerceAtMost(stepCap).coerceAtLeast(10_000L).let {
                         // on the live: the first step back goes a minute back, right into the VOD, small steps never get past its edge
                         if (isLive && !expVod && keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tvScrubPosition >= duration - LIVE_EDGE_MS) maxOf(it, LIVE_FIRST_STEP_MS) else it
-                    }
+                    }.let { if (xp5Percent) maxOf(1_000L, duration * 5 / 100) else it } // XtraPlus5-TV custom
                     tvScrubPosition = (tvScrubPosition + if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -step else step).coerceIn(0, duration)
                     progressBar.setDuration(duration)
                     progressBar.setPosition(tvScrubPosition)
